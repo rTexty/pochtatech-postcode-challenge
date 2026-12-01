@@ -48,7 +48,7 @@ export function rational(num, den = 1n) {
 
 export function parseDecimal(value, field = 'decimal') {
   if (typeof value === 'number' && Number.isInteger(value)) value = String(value);
-  if (typeof value !== 'string' || !/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)) {
+  if (typeof value !== 'string' || value.length > 128 || !/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)) {
     throw validationError(field, 'expected a canonical decimal string');
   }
   const negative = value.startsWith('-');
@@ -486,7 +486,7 @@ export function nowIso() {
 
 export function fixedClockNow(db) {
   const row = db.prepare("SELECT value FROM meta WHERE key='demoClock'").get();
-  return row ? row.value : FIXED_NOW;
+  return row ? row.value : nowIso();
 }
 
 export function jsonResponse(res, status, payload, headers = {}) {
@@ -503,9 +503,9 @@ export function apiError(res, err) {
   const status = err.status || 500;
   jsonResponse(res, status, {
     error: {
-      code: err.code || (status === 500 ? 'internal_error' : 'error'),
+      code: status === 500 ? 'internal_error' : err.code || 'error',
       message: status === 500 ? 'internal error' : err.message,
-      details: err.details || null,
+      details: status === 500 ? null : err.details || null,
     },
   });
 }

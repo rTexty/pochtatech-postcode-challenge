@@ -139,3 +139,13 @@ test('facility view renders scoped editing controls and keeps the navigation fil
   assert.doesNotMatch(employeePage,/name="photo"|id="visitorForm"|id="meterInstall"/);
   assert.match(employeePage,/Счётчики и применимость ресурсов/);
 });
+
+test('reconstructed product shell is deliberately mounted at /re without replacing the legacy fallback', async (t) => {
+  const { port } = await startTestApp(t);
+  const response = await fetch(`http://127.0.0.1:${port}/re/`);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<div id="root"><\/div>/);
+  assert.match(html, /\/re\/assets\/app\.js/);
+  assert.doesNotMatch(html, /boot-login/);
+});

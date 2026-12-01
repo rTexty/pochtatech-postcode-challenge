@@ -1,6 +1,6 @@
 # Баланс / Energy settlement desk
 
-Run `npm start` in this directory with Node.js 22.13 or later. Open http://127.0.0.1:7302. No package installation, database server, network connection, model key or external spreadsheet application is required. The initial launch creates a SQLite database and 38,000 fictional facilities. The first page offers the local demonstration accounts. The prefilled password belongs to these fixtures.
+With Node 22.13 or later, run `BALANCE_MODE=demo npm start` for the isolated 38,000-facility training environment at http://127.0.0.1:7302. The training page includes fictional accounts. Plain `npm start` initializes an empty operational database. Use separate BALANCE_DB paths for training and operational data. See [local operation and recovery](docs/balance/operations.md) for provisioning, inference and backups.
 
 | Operator | Demonstration |
 |---|---|

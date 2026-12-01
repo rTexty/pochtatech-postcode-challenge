@@ -1,0 +1,41 @@
+{
+  "base": "/api/balance/inspection/",
+  "transport": "POST JSON, cookie and CSRF, region-wide case.manage grant",
+  "operations": {
+    "draw": {
+      "input": {
+        "operationId": "unique string",
+        "expectedVersion": 0,
+        "budgetK": "integer kopecks >= 0",
+        "visitK": "uniform visit cost in kopecks > 0",
+        "limit": "0..500"
+      },
+      "output": "immutable sample receipt; simple random sample without replacement from current declined cases in actor region, inclusion probability, reserved and remaining kopecks"
+    },
+    "observe": {
+      "input": {
+        "operationId": "unique string",
+        "expectedVersion": "1 plus number observed",
+        "sampleId": "sample ID",
+        "caseId": "selected case",
+        "positive": "boolean",
+        "evidenceId": "evidence attached to this case"
+      },
+      "output": "new version with finding and evidence; repeated observation conflicts"
+    },
+    "result": {
+      "input": {
+        "sampleId": "sample ID"
+      },
+      "output": "assignments, budget, pending, positiveCount and equal-tailed hypergeometric 95% interval for positive cases in the original frame. Pending findings widen the interval to cover all completions."
+    },
+    "sweep": {
+      "input": {
+        "sampleId": "sample ID",
+        "valuePerPositiveK": "hypothetical uniform value of a confirmed finding, integer kopecks",
+        "displacedPerVisitK": "foregone work cost per visit, integer kopecks"
+      },
+      "output": "remaining unsampled visits, bounded remaining-positive count, visit and opportunity costs and a range for hypothetical net benefit in kopecks; no allocation is booked"
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "base": "/api/balance/field/",
+  "transport": "POST JSON, authenticated cookie and X-CSRF-Token; command writes also require operationId and expectedVersion",
+  "operations": {
+    "certify": {
+      "grant": "work.schedule and evidence.read",
+      "request": {
+        "facilityId": "facility",
+        "resource": "instrument identifier",
+        "evidenceId": "signed branch calibration PDF",
+        "validFrom": "ISO instant",
+        "validUntil": "ISO instant"
+      },
+      "result": "new calibration version and signed evidence reference"
+    },
+    "mode": {
+      "grant": "branch.edit at facility",
+      "request": {
+        "facilityId": "id",
+        "effectiveAt": "ISO instant",
+        "mode": [
+          "open",
+          "restricted",
+          "conserved",
+          "reopening"
+        ],
+        "readyBy": "ISO date",
+        "ownerId": "employee in same region",
+        "source": "operator evidence reference or observation",
+        "requiredResources": "string[]; loads that must remain available",
+        "workIds": "work IDs belonging to facility"
+      },
+      "result": "immutable mode version, effectiveAt, requiredResources, workIds",
+      "conflict": "stale version or effective time preceding the latest entry"
+    },
+    "passport": {
+      "grant": "branch.read at facility",
+      "request": {
+        "facilityId": "id",
+        "asOf": "ISO instant"
+      },
+      "result": "most recent applicable operating mode with current state of its linked work, or null"
+    },
+    "preview": {
+      "grant": "work.schedule for region and stops",
+      "request": {
+        "team": "existing work team ID",
+        "skills": "available skill IDs",
+        "resources": "available equipment identifiers",
+        "startAt": "ISO instant",
+        "endAt": "ISO instant",
+        "stops": [
+          {
+            "workId": "id",
+            "access": true,
+            "accessFrom": "ISO instant",
+            "accessTo": "ISO instant",
+            "resourceIds": [
+              "instrument-1"
+            ]
+          }
+        ],
+        "travel": [
+          {
+            "from": "facility ID",
+            "to": "facility ID",
+            "minutes": 30
+          }
+        ]
+      },
+      "result": "selected stops, reasons for exclusions, digest. Fixed appointment dynamic program first maximizes mandatory stops, then total stops. Travel times, access windows and equipment availability are supplied by the dispatcher."
+    },
+    "book": {
+      "grant": "work.schedule for region and stops",
+      "request": "identical preview inputs plus digest; expectedVersion 0",
+      "result": "receipt with trip ID and atomic resource reservations",
+      "conflict": "preview invalidated by intervening bookings or work changes"
+    },
+    "trip": {
+      "grant": "work.schedule for region",
+      "request": {
+        "id": "trip ID"
+      },
+      "result": "stored manifest, active booking flag, current work versions and operating-mode changes"
+    },
+    "release": {
+      "grant": "work.schedule for region",
+      "request": {
+        "id": "trip ID",
+        "reason": "required explanation",
+        "expectedVersion": 1
+      },
+      "result": "frees reservations and preserves original manifest and release event"
+    },
+    "campaign": {
+      "grant": "work.schedule for region and branch.read per listed facility",
+      "request": {
+        "region": "region ID",
+        "asOf": "ISO instant",
+        "after": "optional last facility ID",
+        "limit": "1–500"
+      },
+      "result": "Current declared modes, required standby resources, accountable owners, due dates, outstanding work, verification status and continuation ID"
+    }
+  }
+}

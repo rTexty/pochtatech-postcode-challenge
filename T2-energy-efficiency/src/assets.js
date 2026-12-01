@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { sha256 } from './util.js';
 
 export function productRootFrom(moduleUrl) {
-  return path.resolve(path.dirname(new URL(moduleUrl).pathname), '..');
+  return path.resolve(path.dirname(fileURLToPath(moduleUrl)), '..');
 }
 
 export function referenceRoot(productRoot) {

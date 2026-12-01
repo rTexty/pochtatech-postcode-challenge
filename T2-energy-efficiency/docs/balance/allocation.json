@@ -1,0 +1,16 @@
+{
+ "base":"/api/balance/allocation/",
+ "transport":"POST JSON, session cookie and CSRF. All operations require accounts.read and evidence.read for the original invoice account and payer.",
+ "basis":"Versioned invoice allocation supplies the billed share originally assigned to post or landlord. The sublease independently reallocates exactly that amount including retained share. This local statement creates no supplier payment or physical saving.",
+ "input":{"invoiceId":"existing supplier invoice","payer":["post","landlord"],"documentId":"signed account-scoped sublease PDF with documentRef","shares":{"retained":"0.7","tenant_18":"0.3"}},
+ "operations":{
+   "preview":"Input returns exact integer amountsK, baseK, rights ID/version, document hash and classification.",
+   "draft":"finance.propose. Input plus mutation envelope, expectedVersion 0. Creates one statement per invoice and payer.",
+   "amend":"Original maker, finance.propose. id, documentId, shares, reason and current version on draft. History captures previous basis.",
+   "approve":"Independent finance.approve. id and current expectedVersion. Revalidates the pinned inputs.",
+   "return":"Original checker, finance.approve. id, reason and current approved version. Reopens draft.",
+   "record":"Independent finance.post. id and current approved version. Records the reconciled internal statement.",
+   "statement":"id returns statement, snapshot, state, named participants and version."
+ },
+ "errors":{"403":"missing grant or participant independence","404":"missing document or record","409":"duplicate, stale state or changed basis","422":"invalid payer, evidence or shares"}
+}

@@ -1,0 +1,74 @@
+.enterprise-shell {
+  --paper:#F7F8FA;
+  --blue:#1A34E8;
+  --ink:#111319;
+  --muted:#434652;
+  --line:#e2e4ec;
+  grid-template-columns:214px minmax(0,1fr);
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.enterprise-shell .topbar {display:flex;justify-content:space-between;padding:0 24px;border-color:var(--line)}
+.enterprise-shell .product-brand {color:var(--blue);text-decoration:none}
+.enterprise-shell .product-brand span {background:var(--blue)}
+.enterprise-shell .topbar-right {font-size:13px}
+.enterprise-shell .side-rail {background:#fff;border-color:var(--line);padding:12px}
+.enterprise-shell .nav-item {text-decoration:none;color:var(--muted);min-height:42px}
+.enterprise-shell .nav-item:hover,.enterprise-shell .nav-item.active {background:#EAF0FE;color:var(--blue)}
+.enterprise-shell .rail-foot {color:var(--muted);border-color:var(--line)}
+.enterprise-shell .content {padding-top:8px}
+.enterprise-shell .content:has(.watts-page) {padding:0}
+.enterprise-shell .page-title h1 {font-size:clamp(25px,2.6vw,36px);font-weight:600;line-height:1.15}
+.enterprise-shell .panel {border-color:var(--line);box-shadow:none;min-width:0}
+.enterprise-shell .two-col {margin-bottom:16px}
+.enterprise-shell .page-actions .button,.enterprise-shell a.button {display:inline-flex;align-items:center;text-decoration:none}
+.enterprise-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.enterprise-kpis .fact {min-width:0;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;overflow-wrap:anywhere}
+.enterprise-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-bottom:12px}
+.object-link {display:grid;gap:6px;padding:14px;border:1px solid var(--line);border-radius:8px;text-decoration:none}
+.object-link small {color:var(--muted)}
+.scroll-table,.enterprise-shell .ledger-panel:has(.data-table) {overflow:auto}
+.enterprise-shell .filter-strip select {max-width:100%}
+.enterprise-shell .filter-strip label {min-width:0}
+.enterprise-shell .stack+.panel,.enterprise-shell .panel+.panel {margin-top:12px}
+@media(max-width:1100px) {
+  .enterprise-shell {grid-template-columns:174px minmax(0,1fr)}
+  .enterprise-shell .nav-item span {display:inline}
+  .enterprise-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px) {
+  .enterprise-shell {grid-template-columns:minmax(0,1fr)}
+  .enterprise-shell .topbar {padding:0 12px}
+  .enterprise-shell .region-name {display:none}
+  .enterprise-shell .side-rail {padding:0 6px;border-top:1px solid var(--line);height:62px}
+  .enterprise-shell .side-rail nav {min-width:0;overflow:auto;justify-content:flex-start}
+  .enterprise-shell .nav-item {flex:1 0 66px;flex-direction:column;gap:3px;text-align:center;font-size:10px;padding:6px}
+  .enterprise-shell .nav-item span {display:inline;line-height:1.1}
+  .enterprise-shell .nav-item[href="#/network"] {order:-4}
+  .enterprise-shell .nav-item[href="#/radar"] {order:-3}
+  .enterprise-shell .nav-item[href="#/finance"] {order:-2}
+  .enterprise-shell .nav-item[href="#/branches"] {order:-1}
+  .enterprise-shell .page-actions {margin-top:10px}
+  .enterprise-shell .filter-strip {display:flex;flex-wrap:wrap}
+  .enterprise-shell .filter-strip select {min-width:0}
+  .enterprise-shell .ledger-panel:not(:has(.data-table)) {padding:12px}
+}
+.finance-workflows {margin-top:16px}
+.finance-workflows summary {cursor:pointer;font-weight:600;padding:12px 0}
+.opportunity-plot {margin:0 0 16px;color:var(--muted);font-size:12px}
+.plot-area {position:relative;min-height:158px;margin:8px 0;border-left:1px solid var(--line);border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,#fff 0,#fff 38px,#f1f3f8 39px,#f1f3f8 40px)}
+.plot-point {position:absolute;width:22px;height:22px;padding:0;border-radius:50%;border:2px solid white;background:#1A34E8;transform:translate(-50%,50%);box-shadow:0 0 0 1px #1A34E8}
+.plot-point:hover,.plot-point:focus-visible {width:28px;height:28px}
+.plot-axis {display:flex;justify-content:space-between}
+.scenario-inputs {border:0;padding:0;margin:0;min-width:0}
+.enterprise-shell .two-col > .panel+.panel {margin-top:0}
+@media(max-width:720px) {
+  .enterprise-shell .mobile-records {display:block;min-width:0;width:100%}
+  .enterprise-shell .mobile-records thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .enterprise-shell .mobile-records tbody {display:grid;gap:8px}
+  .enterprise-shell .mobile-records tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px;border:1px solid var(--line);border-radius:8px}
+  .enterprise-shell .mobile-records td {display:block;border:0;padding:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+  .enterprise-shell .mobile-records td:first-child,.enterprise-shell .mobile-records td[data-label="Источник"] {grid-column:1/-1}
+  .enterprise-shell .mobile-records td[data-label]::before {display:block;content:attr(data-label);font-size:11px;color:var(--muted);margin-bottom:3px}
+  .enterprise-shell .ledger-panel:has(.mobile-records) {padding:10px}
+}

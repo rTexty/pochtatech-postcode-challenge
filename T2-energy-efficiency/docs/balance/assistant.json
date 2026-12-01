@@ -1,0 +1,187 @@
+{
+  "stream": "assistant",
+  "title": "Bounded multilingual typed agent + multimodal field companion (AG-T2-01, AI-T2-01, AI-T2-02)",
+  "module": "src/balance/assistant.js",
+  "exports": {
+    "migrate": "idempotent additive schema for assistant_media, assistant_extractions, assistant_runs, assistant_conversations",
+    "run": "async ({db,user,operation,body,command,refresh,signal,invoke}) -> receipt | read view"
+  },
+  "inference": {
+    "provider": "local Ollama only (POST /api/chat, stream:false). No external providers.",
+    "baseUrl": "meta assistant.ollamaBase -> env BALANCE_ASSISTANT_OLLAMA_BASE -> http://127.0.0.1:11434",
+    "chatModel": "meta assistant.chatModel -> env BALANCE_ASSISTANT_CHAT_MODEL -> gemma4:e4b (tools + vision + audio)",
+    "extractModel": "meta assistant.extractModel -> env BALANCE_ASSISTANT_EXTRACT_MODEL -> gemma4:e4b (text/document JSON extraction)",
+    "knobs": {
+      "maxToolRounds": "1-8, default 4 (env BALANCE_ASSISTANT_MAX_TOOL_ROUNDS)",
+      "callTimeoutMs": "per-inference-call timeout, default 90000",
+      "chatTimeoutMs": "whole-loop deadline, default 300000",
+      "extractionTtlHours": "draft TTL, default 24 (max 720)"
+    },
+    "failureMode": "503 for an unavailable provider or model, 504 for inference timeout, 429 when both inference slots are occupied and 502 for invalid structured output."
+  },
+  "authorityModel": {
+    "read": "typed tools over scoped domain reads; every tool re-checks grants server-side per call",
+    "compute": "deterministic calculators/previews/simulations (tariff.compare, reading.preview, planning.portfolio via read-only sibling invoke)",
+    "prepare": "assistant_extractions drafts (status=draft, TTL, digest); never touch domain tables",
+    "commit": "confirm op only: live grant re-check + deterministic re-validation + real domain mutation inside command()"
+  },
+  "tools": [
+    {
+      "name": "network.query",
+      "level": "read",
+      "requires": "network.read {region[,resource]}"
+    },
+    {
+      "name": "network.scan",
+      "level": "read",
+      "requires": "sibling intelligence.scan via invoke() (read-only channel); reports unavailable honestly"
+    },
+    {
+      "name": "planning.portfolio",
+      "level": "compute",
+      "requires": "sibling planning.portfolio via invoke(); simulated, no writes"
+    },
+    {
+      "name": "facility.summary",
+      "level": "read",
+      "requires": "branch.read|network.read|meter.read|meter.manage|reading.submit on the facility"
+    },
+    {
+      "name": "tariff.compare",
+      "level": "compute",
+      "requires": "accounts.read {account scope, payer post|landlord}"
+    },
+    {
+      "name": "reading.preview",
+      "level": "compute",
+      "requires": "reading.submit|meter.read|meter.manage on the meter"
+    },
+    {
+      "name": "prepare.reading",
+      "level": "prepare",
+      "requires": "reading.submit on the meter; stages a draft"
+    },
+    {
+      "name": "prepare.inspection",
+      "level": "prepare",
+      "requires": "evidence.write on the facility; stages a draft"
+    },
+    {
+      "name": "prepare.program",
+      "level": "prepare",
+      "requires": "region, title, budgetRubles (decimal), teams; review pinned budget in kopecks, proposal IDs and versions; confirm without corrections to adopt"
+    },
+    {
+      "name": "intelligence.twin",
+      "level": "compute",
+      "requires": "Ordinary service permissions for the requested facility, resource, region or draft."
+    },
+    {
+      "name": "intelligence.baseline",
+      "level": "compute",
+      "requires": "Ordinary service permissions for the requested facility, resource, region or draft."
+    },
+    {
+      "name": "intelligence.compare",
+      "level": "compute",
+      "requires": "Ordinary service permissions for the requested facility, resource, region or draft."
+    },
+    {
+      "name": "intelligence.risk",
+      "level": "compute",
+      "requires": "Ordinary service permissions for the requested facility, resource, region or draft."
+    },
+    {
+      "name": "planning.mpi",
+      "level": "compute",
+      "requires": "Ordinary service permissions for the requested facility, resource, region or draft."
+    },
+    {
+      "name": "planning.ladder",
+      "level": "compute",
+      "requires": "Ordinary service permissions for the requested facility, resource, region or draft."
+    },
+    {
+      "name": "reference.preview",
+      "level": "compute",
+      "requires": "Ordinary service permissions for the requested facility, resource, region or draft."
+    }
+  ],
+  "operations": {
+    "status": {
+      "kind": "read",
+      "body": {},
+      "returns": "{inference,base,available,chatModel,extractModel,models,maxToolRounds,extractionTtlHours}"
+    },
+    "tools": {
+      "kind": "read",
+      "body": {},
+      "returns": "{tools:[{name,level,description,parameters}],authority,note}"
+    },
+    "runs": {
+      "kind": "read",
+      "body": "{runId?|conversationId?,limit?}",
+      "returns": "run views; runId -> full trace+usage+error"
+    },
+    "extractions": {
+      "kind": "read",
+      "body": "{extractionId?|status?,limit?}",
+      "returns": "extraction views; expired drafts surface status=expired"
+    },
+    "chat": {
+      "kind": "mutation",
+      "body": "{operationId,expectedVersion,message<=4000,conversationId?,context?{facilityId?,resource?,periodFrom?,periodTo?},media?{mime,fileName,base64}}",
+      "expectedVersion": "0 for a new conversation; conversation.version for an existing one (optimistic concurrency)",
+      "media": "image/jpeg|image/png only, <=4MiB, signature-checked; attached to the user message as images[]",
+      "returns": "receipt.result = {runId,conversationId,conversationVersion,answer,status,model,usage,tools,drafts[],mediaId,epistemic:'assistant_generated'}",
+      "notes": "bounded typed tool loop (<=maxToolRounds, <=4 calls/round, tool results truncated); assistant_runs persists request, answer, full trace, token usage. prepare.* tools create assistant_extractions drafts returned in drafts[]."
+    },
+    "extract": {
+      "kind": "mutation",
+      "body": "{operationId,expectedVersion:0,target:'meter_reading'|'invoice_document'|'inspection_note',meterId?|accountId?|facilityId?,observedAt?,register?,hint?,media?|text? (exactly one)}",
+      "scope": "meter_reading requires reading.submit on the meter; invoice_document requires accounts.read on the account; inspection_note requires evidence.write on the facility",
+      "media": "JPEG and PNG images, supported audio, PDF text or first-page rendering, and UTF-8 text. Coverage identifies the extraction path.",
+      "returns": "receipt.result = {extractionId,target,status:'draft',fields,warnings,confidence,model,coverage,mediaId,digest,expiresAt,usage,epistemic:'ai_extracted_unverified'}",
+      "notes": "deterministic validation before staging: locale-aware decimal normalization (comma guard), unit/register canonicalization (RU aliases), ISO/DD.MM.YYYY date parsing, prior-reading delta/rollover/digit-shift guards. Original media bytes preserved in assistant_media and linked via mediaId."
+    },
+    "confirm": {
+      "kind": "mutation",
+      "body": "{operationId,expectedVersion:extraction.version,extractionId,corrections?{value?,unit?,register?,observedAt?,serial?,invoiceNumber?,periodFrom?,periodTo?,supplier?,lines?,summary?,defects?,materials?,durationMinutes?}}",
+      "effect": "Human confirmation persists meter readings, inspection records, received invoices or a planned investment program through scoped domain services. Documents retain source evidence. Program adoption cannot release funds.",
+      "returns": "receipt.result = {extractionId,target,status:'confirmed',fields,...domainResult(readingId|evidenceId),epistemic:'human_confirmed'}",
+      "currency": "Received invoice lines are denominated in RUB. Confirm the document currency and missing line amounts."
+    },
+    "reject": {
+      "kind": "mutation",
+      "body": "{operationId,expectedVersion:extraction.version,extractionId,reason?}",
+      "effect": "draft -> rejected; owner-only (actor_id match); expired drafts may still be rejected"
+    }
+  },
+  "persistence": {
+    "assistant_media": "original uploaded bytes + mime + sha256 digest, actor-scoped",
+    "assistant_extractions": "draft fields/warnings JSON, TTL expires_at, version, result_json after confirm, run_id/media_id links",
+    "assistant_runs": "conversation_id, model, status(completed|timeout|tool_budget_exhausted), request_text, answer, trace_json(rounds: content, toolCalls, toolResults truncated), usage_json",
+    "assistant_conversations": "per-actor versioned threads (version bumps per chat)"
+  },
+  "epistemicLabels": {
+    "measured": "deterministic domain reads (network.query, facility.summary)",
+    "computed": "sibling intelligence.scan",
+    "simulated": "planning.portfolio, tariff.compare, reading.preview",
+    "ai_extracted_unverified": "extract drafts — never domain truth until confirmed",
+    "assistant_generated": "chat answers — grounded only in tool results/user input, may be wrong",
+    "human_confirmed": "post-confirm domain mutations"
+  },
+  "events": [
+    "assistant.run.completed",
+    "assistant.extraction.created",
+    "assistant.extraction.confirmed",
+    "assistant.extraction.rejected"
+  ],
+  "limitations": [
+    "Chat history replays text only; images are not resent to the model in later turns.",
+    "PDF text extraction is bounded. If no text layer is readable, page one is rasterized for vision on macOS with sips or on Linux with pdftoppm. The coverage field identifies partial document content or first-page recognition.",
+    "Audio goes through the images field (Ollama 0.40.x workaround); transcription quality depends on the chat model.",
+    "prepare.* drafts staged during chat live only until the chat transaction commits; they are returned in result.drafts."
+  ],
+  "accessHistory": "The actor and current effective grant set must match the grant set used to produce the run, draft or conversation."
+}

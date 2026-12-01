@@ -6,10 +6,12 @@ function periodDays(from, to) {
 }
 
 export function networkOverrides(db, region, resource, from, to) {
-  const facilities = db.prepare(`SELECT DISTINCT f.id, f.type_key FROM facilities f
-    LEFT JOIN accounts a ON a.facility_id=f.id AND a.resource=?
-    LEFT JOIN visitors v ON v.facility_id=f.id AND v.period_from=? AND v.period_to=?
-    WHERE f.region=? AND (a.id IS NOT NULL OR v.id IS NOT NULL)`).all(resource, from, to, region);
+  const facilities = db.prepare(`WITH observed(facility_id) AS (
+    SELECT facility_id FROM accounts WHERE resource=?
+    UNION SELECT facility_id FROM meters WHERE resource=?
+    UNION SELECT facility_id FROM visitors WHERE period_from=? AND period_to=?
+  ) SELECT f.id,f.type_key FROM observed JOIN facilities f ON f.id=observed.facility_id WHERE f.region=?`)
+    .all(resource,resource,from,to,region);
   const results = new Map();
   for (const { id, type_key } of facilities) {
     const versions = db.prepare(`SELECT * FROM facility_versions WHERE facility_id=? AND state='published'
@@ -21,7 +23,7 @@ export function networkOverrides(db, region, resource, from, to) {
     const visitors = db.prepare('SELECT * FROM visitors WHERE facility_id=? AND period_from=? AND period_to=? ORDER BY version DESC LIMIT 1').get(id, from, to);
     const invoices = db.prepare(`SELECT i.id, i.account_id FROM invoices i JOIN accounts a ON a.id=i.account_id
       WHERE a.facility_id=? AND a.resource=? AND i.period_from=? AND i.period_to=?`).all(id, resource, from, to);
-    const cases = db.prepare('SELECT id,status FROM cases WHERE facility_id=? AND resource=? AND period_from=? AND period_to=? ORDER BY seq DESC LIMIT 1').get(id, resource, from, to);
+    const cases = db.prepare('SELECT id,status,payer,delta_k,account_id FROM cases WHERE facility_id=? AND resource=? AND period_from=? AND period_to=? ORDER BY seq DESC LIMIT 1').get(id, resource, from, to);
     const changes = { area, visitors, cases, versions, type: type_key };
     if (invoices.length) {
       const replays = invoices.map((invoice) => replayInvoice(db, invoice.id));
@@ -57,7 +59,7 @@ export function networkOverrides(db, region, resource, from, to) {
       if (touched || intervals.length) {
         const valid = intervals.length === meters.length && intervals.length === 1;
         changes.usage = { quantity: valid ? decimalToString(intervals[0].interval.quantity) : null,
-          payableK: null, valid, sources: intervals.flatMap(({ interval }) => [interval.from, interval.to].map((row) => ({
+          payableK: null, valid, unit:meters[0]?.unit, sources: intervals.flatMap(({ interval }) => [interval.from, interval.to].map((row) => ({
             kind: 'reading', id: row.id, version: row.version, evidenceId: null,
           }))) };
       }

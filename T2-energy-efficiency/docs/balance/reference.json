@@ -1,0 +1,1135 @@
+{
+  "stream": "reference",
+  "coverage": [
+    "KF-T2-05",
+    "DC-T2-03"
+  ],
+  "status": "implemented",
+  "module": "src/balance/reference.js",
+  "modules": {
+    "entry": "src/balance/reference.js: operations, scope checks and the run() entry point",
+    "store": "src/balance/reference-store.js: additive schema, revision clock, revision-scoped read models",
+    "catalog": "src/balance/reference-catalog.js: definition language, unit algebra, compiled catalog, per-target evaluation",
+    "evaluate": "src/balance/reference-evaluate.js: one region sweep producing complete aggregates and a bounded page",
+    "preview": "src/balance/reference-preview.js: sandbox preview, impact and the preview hash"
+  },
+  "schema": {
+    "migration": "migrate(db)",
+    "tables": [
+      "reference_drafts",
+      "reference_versions",
+      "reference_closures",
+      "reference_archives",
+      "reference_assignments",
+      "reference_evaluations"
+    ],
+    "immutability": [
+      "reference_versions rejects UPDATE and DELETE by trigger; publication is append-only",
+      "reference_evaluations rejects UPDATE and DELETE by trigger; issued reports are byte-stable",
+      "predecessor closure and archive dates live in separate append-only tables"
+    ]
+  },
+  "wiring": {
+    "migration": "register migrate(db) with the lead's migration runner before serving reference routes",
+    "route": "POST /api/balance/reference/{operation}",
+    "envelope": "JSON body, current session cookie and X-CSRF-Token header; response is {data: result} or the existing error envelope",
+    "run_signature": "run({db,user,operation,body,command,refresh,signal})",
+    "command_contract": "command(allowedKeys, authorizeUser, worker) is the lead's binding of the existing atomic idempotent helper; authorizeUser runs under the write lock and must re-check live grants; worker receives the command ctx and returns {entityId, version, result}",
+    "refresh_contract": "refresh() rechecks session and CSRF and returns the current user; the stream calls it before every operation and again inside authorizeUser",
+    "unknown_operation": "notFoundError",
+    "modules": "reference.js imports the four sibling modules; migrate() is re-exported from reference-store.js so the lead migration registry is unchanged"
+  },
+  "authorization": {
+    "region": "Reference definitions and assignments are regional. A caller can only read or write their own region.",
+    "grants": {
+      "draft": "config.write scoped to the region",
+      "preview": "config.write scoped to the region",
+      "impact": "config.write scoped to the region",
+      "publish": "config.publish scoped to the region",
+      "archive": "config.publish scoped to the region",
+      "snapshot": "config.write scoped to the region",
+      "report": "config.write scoped to the region",
+      "catalog": "at least one active grant whose scope touches the region (regional or facility scope)",
+      "history": "at least one active grant whose scope touches the region",
+      "evaluate": "at least one active grant whose scope touches the region; results are further filtered to facilities the caller may access",
+      "assign_facility": "branch.edit scoped to {region, facilityId}",
+      "assign_equipment": "equipment.write scoped to {region, facilityId}",
+      "assignments": "branch.read or equipment.write scoped to {region, facilityId}"
+    },
+    "denials": "403 forbidden for a missing grant; 404 not_found for a target outside the caller's region or an unknown draft/version"
+  },
+  "definition": {
+    "kind": [
+      "field",
+      "derived"
+    ],
+    "target": [
+      "facility",
+      "equipment"
+    ],
+    "scalar": [
+      "text",
+      "number",
+      "date",
+      "boolean"
+    ],
+    "unit": {
+      "required_for": "number",
+      "catalog": [
+        "m2",
+        "m3",
+        "kWh",
+        "Gcal",
+        "kW",
+        "h",
+        "day",
+        "RUB",
+        "person",
+        "count",
+        "ratio",
+        "C",
+        "kWh_per_m2",
+        "RUB_per_kWh"
+      ],
+      "algebra": "exact rational dimension vectors over L, M, T, K, RUB, COUNT; add/sub/compare require equal dimensions; mul/div compose dimensions; final results are normalised to the declared unit"
+    },
+    "roles": [
+      {
+        "role": "NONE",
+        "label": "Информационное поле",
+        "scalars": [
+          "text",
+          "number",
+          "date",
+          "boolean"
+        ],
+        "targets": [
+          "facility",
+          "equipment"
+        ],
+        "effect": "stored and exported as a descriptor; no analytical participation"
+      },
+      {
+        "role": "SPECIFIC_DENOMINATOR",
+        "label": "Делитель удельной метрики",
+        "scalars": [
+          "number"
+        ],
+        "targets": [
+          "facility",
+          "equipment"
+        ],
+        "effect": "exposed as a denominator; a zero or missing value returns status no_basis, never Infinity/NaN"
+      },
+      {
+        "role": "COHORT_STRATIFIER",
+        "label": "Стратификатор эталонной когорты",
+        "scalars": [
+          "boolean",
+          "number",
+          "text"
+        ],
+        "targets": [
+          "facility"
+        ],
+        "effect": "forms cohortKey; text requires constraints.allowedValues; a non-empty cohort below 5 objects blocks publication of the stratifier"
+      },
+      {
+        "role": "SUBTENANT_KW_LOAD",
+        "label": "Паспортная мощность субарендатора",
+        "scalars": [
+          "number"
+        ],
+        "targets": [
+          "facility",
+          "equipment"
+        ],
+        "effect": "unit must be a power dimension; returns baseLoadKw and monthlyKwh = canonical power × roleParams.hoursPerMonth"
+      },
+      {
+        "role": "COMPLIANCE_DEADLINE",
+        "label": "Контрольный срок с упреждением",
+        "scalars": [
+          "date"
+        ],
+        "targets": [
+          "facility",
+          "equipment"
+        ],
+        "effect": "returns dueDate and reminderDate = dueDate − roleParams.leadDays"
+      },
+      {
+        "role": "RESOURCE_APPLICABILITY",
+        "label": "Условие применимости ресурса",
+        "scalars": [
+          "boolean",
+          "text"
+        ],
+        "targets": [
+          "facility",
+          "equipment"
+        ],
+        "effect": "returns {resource, applicable}; text must enumerate applicable/not_applicable; boolean true means applicable"
+      }
+    ],
+    "role_params": {
+      "SUBTENANT_KW_LOAD": {
+        "hoursPerMonth": "integer 1..8784, default 720"
+      },
+      "COMPLIANCE_DEADLINE": {
+        "leadDays": "integer 0..365, default 0"
+      },
+      "RESOURCE_APPLICABILITY": {
+        "resource": "electricity | heat | water | gas"
+      }
+    },
+    "constraints": {
+      "required": "boolean (form hint; evaluation reports missing values explicitly)",
+      "min": "decimal string for number fields",
+      "max": "decimal string for number fields",
+      "maxLength": "integer 1..2000 for text fields",
+      "allowedValues": "1..50 unique strings for text fields"
+    },
+    "built_in_dimensions": {
+      "area_m2": {
+        "scalar": "number",
+        "unit": "m2",
+        "source": "published facility version effective as-of"
+      },
+      "floors": {
+        "scalar": "number",
+        "unit": "count",
+        "source": "published facility version effective as-of"
+      }
+    },
+    "expression": {
+      "safety": "closed JSON AST only; no JavaScript, no property access, no identifiers other than declared dimensions and built-ins",
+      "limits": {
+        "nodes": 200,
+        "depth": 20,
+        "serializedBytes": 20000
+      },
+      "operations": {
+        "field": {
+          "key": "dimension key"
+        },
+        "const": {
+          "value": "decimal string or boolean",
+          "unit": "unit name for numbers"
+        },
+        "add": "2 numeric operands of equal dimension",
+        "sub": "2 numeric operands of equal dimension",
+        "mul": "2..4 numeric operands; dimensions compose",
+        "div": "2 numeric operands; a zero constant divisor is a validation error; a runtime zero yields no_basis",
+        "min": "2..8 numeric operands of equal dimension",
+        "max": "2..8 numeric operands of equal dimension",
+        "neg": "1 numeric operand",
+        "abs": "1 numeric operand",
+        "round": {
+          "arg": "numeric",
+          "digits": "0..6",
+          "unit": "unit to round in; must match the operand dimension"
+        },
+        "cmp": {
+          "cmp": "gt | gte | lt | lte | eq | ne",
+          "args": "2 numeric operands of equal dimension"
+        },
+        "and": "2..8 booleans",
+        "or": "2..8 booleans",
+        "not": "1 boolean",
+        "if": {
+          "cond": "boolean",
+          "then": "branch",
+          "else": "branch of the same scalar and dimension"
+        },
+        "is_set": {
+          "key": "dimension key; presence test"
+        },
+        "coalesce": "2..8 operands of one scalar and dimension"
+      },
+      "derived_scalars": [
+        "number",
+        "boolean"
+      ],
+      "cycles": "derived-to-derived cycles are rejected at evaluation and preview"
+    }
+  },
+  "operations": [
+    {
+      "operation": "catalog",
+      "kind": "read",
+      "grant": "regional access",
+      "input": [
+        "asOf?",
+        "revision?",
+        "key?"
+      ],
+      "output": [
+        "region",
+        "asOf",
+        "revision",
+        "items[]",
+        "roles[]",
+        "units[]",
+        "builtIns[]",
+        "minimumCohortSize"
+      ],
+      "item_fields": [
+        "key",
+        "versionId",
+        "version",
+        "kind",
+        "label",
+        "target",
+        "scalar",
+        "unit",
+        "role",
+        "roleParams",
+        "constraints",
+        "effectiveFrom",
+        "effectiveTo",
+        "definition"
+      ],
+      "errors": [
+        "403 missing regional reference access"
+      ],
+      "example_request": {
+        "asOf": "2026-12-06"
+      },
+      "example_response": {
+        "data": {
+          "region": "north",
+          "asOf": "2026-12-06",
+          "revision": 48,
+          "items": [
+            {
+              "key": "self_service_24_7",
+              "versionId": "rfv-self_service_24_7-1-6a7ac456",
+              "version": 1,
+              "kind": "field",
+              "label": "Круглосуточный тамбур самообслуживания",
+              "target": "facility",
+              "scalar": "boolean",
+              "unit": null,
+              "role": "COHORT_STRATIFIER",
+              "roleParams": {},
+              "constraints": {},
+              "effectiveFrom": "2026-12-06",
+              "effectiveTo": null,
+              "definition": {
+                "target": "facility",
+                "scalar": "boolean",
+                "unit": null,
+                "role": "COHORT_STRATIFIER",
+                "roleParams": {},
+                "constraints": {},
+                "expression": null,
+                "description": null
+              }
+            }
+          ],
+          "roles": [
+            {
+              "role": "COHORT_STRATIFIER",
+              "label": "Стратификатор эталонной когорты",
+              "description": "..."
+            }
+          ],
+          "units": [
+            {
+              "unit": "kWh",
+              "label": "кВт·ч",
+              "dimension": "L^2*M^1*T^-2"
+            }
+          ],
+          "builtIns": [
+            {
+              "key": "area_m2",
+              "scalar": "number",
+              "unit": "m2",
+              "role": "NONE"
+            }
+          ],
+          "minimumCohortSize": 5
+        }
+      }
+    },
+    {
+      "operation": "history",
+      "kind": "read",
+      "grant": "regional access",
+      "input": [
+        "asOf?",
+        "revision?",
+        "key?"
+      ],
+      "output": [
+        "region",
+        "asOf",
+        "revision",
+        "versions[]",
+        "drafts[]"
+      ],
+      "version_fields": [
+        "id",
+        "key",
+        "version",
+        "kind",
+        "label",
+        "effectiveFrom",
+        "effectiveTo",
+        "state",
+        "reason",
+        "actorId",
+        "approverId",
+        "previewHash",
+        "recordedRevision",
+        "successorId",
+        "archivedReason",
+        "definition",
+        "eventIds"
+      ],
+      "errors": [
+        "403 missing regional reference access"
+      ]
+    },
+    {
+      "operation": "draft",
+      "kind": "mutation",
+      "grant": "config.write",
+      "input": [
+        "operationId",
+        "expectedVersion=0",
+        "key",
+        "kind",
+        "label",
+        "definition",
+        "effectiveFrom",
+        "effectiveTo?",
+        "reason"
+      ],
+      "output": [
+        "entityId",
+        "version",
+        "result.draftId",
+        "result.key",
+        "result.version",
+        "result.state",
+        "result.definition"
+      ],
+      "validation": [
+        "key matches ^[a-z][a-z0-9_]{1,47}$ and is not a built-in key",
+        "effectiveTo > effectiveFrom when present",
+        "definition is fully typed and unit-checked against the published catalog and built-ins",
+        "version is the next number across published versions and drafts for the region and key"
+      ],
+      "errors": [
+        "422 validation_failed",
+        "409 conflict for a non-zero expectedVersion",
+        "403 forbidden"
+      ],
+      "example_request": {
+        "operationId": "op-draft-1",
+        "expectedVersion": 0,
+        "key": "self_service_24_7",
+        "kind": "field",
+        "label": "Круглосуточный тамбур самообслуживания",
+        "definition": {
+          "target": "facility",
+          "scalar": "boolean",
+          "role": "COHORT_STRATIFIER",
+          "constraints": {},
+          "roleParams": {}
+        },
+        "effectiveFrom": "2026-12-06",
+        "reason": "new branch format"
+      },
+      "example_response": {
+        "data": {
+          "entityId": "rfd-...",
+          "version": 1,
+          "result": {
+            "draftId": "rfd-...",
+            "key": "self_service_24_7",
+            "version": 1,
+            "state": "draft",
+            "definition": {
+              "target": "facility",
+              "scalar": "boolean",
+              "unit": null,
+              "role": "COHORT_STRATIFIER",
+              "roleParams": {},
+              "constraints": {},
+              "expression": null,
+              "description": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "preview",
+      "kind": "read (sandbox, non-mutating)",
+      "grant": "config.write",
+      "input": [
+        "draftId",
+        "asOf? (default draft.effectiveFrom)",
+        "revision?",
+        "limit? (page size, default 500, max 2000)",
+        "facilityIds? (max 2000; a subset preview is not publishable)",
+        "overrides?"
+      ],
+      "overrides_item": {
+        "targetKind": "facility | equipment",
+        "targetId": "string",
+        "key": "string",
+        "value": "scalar",
+        "unit": "optional unit for numbers"
+      },
+      "output": [
+        "draftId",
+        "key",
+        "version",
+        "asOf",
+        "revision",
+        "valid",
+        "errors[]",
+        "previewHash",
+        "before",
+        "after",
+        "impact",
+        "invariants"
+      ],
+      "impact_fields": [
+        "cohortMigration[] (<=200 sample)",
+        "cohortMigrationTotal (exact)",
+        "cohortsBefore[]",
+        "cohortsAfter[]",
+        "belowMinimumBefore[]",
+        "belowMinimumAfter[]",
+        "changedValues{} (exact per key)",
+        "invalidAssignments[] (<=200 sample)",
+        "invalidAssignmentsTotal (exact)",
+        "invalidByKey{} (exact per key)",
+        "warnings[] (<=200 sample)",
+        "warningsTotal (exact)"
+      ],
+      "invariants": {
+        "minimumCohortSize": 5,
+        "cohortMinimumSatisfied": "complete aggregation and no cohort below 5 introduced by the draft",
+        "targetCoverage": {
+          "kind": "facility|equipment",
+          "evaluated": "integer - targets aggregated over the whole evaluated scope",
+          "total": "integer - targets in the evaluated scope",
+          "fullCoverage": "evaluated == total"
+        },
+        "coverage": {
+          "facilitiesTotal": "integer - facilities in the evaluated scope",
+          "facilitiesAggregated": "integer - facilities contributing to the aggregate (equals facilitiesTotal)",
+          "facilitiesListed": "integer - facility rows in this response (<= limit)",
+          "facilitiesEvaluated": "integer - alias of facilitiesListed",
+          "facilitiesTruncated": "boolean - the page is shorter than the scope",
+          "equipmentTotal": "integer",
+          "equipmentAggregated": "integer",
+          "equipmentListed": "integer",
+          "equipmentEvaluated": "integer",
+          "equipmentTruncated": "boolean",
+          "fullCoverage": "boolean - the aggregate covers every target in scope (always true; only the row listing is paged)",
+          "pageLimit": "integer - resolved page size"
+        },
+        "evaluatedScope": "\"region\" or the sorted facilityIds of a subset preview",
+        "publishable": "boolean - true only for a complete, error-free region preview",
+        "historicalVersions": "published version count at the evaluated revision",
+        "historicalPublicationDigest": "sha256 over the immutable publication rows at the evaluated revision"
+      },
+      "behaviour": [
+        "evaluates the draft against real published facility versions, assignments and built-ins",
+        "facility and equipment rows are revision-scoped: versions published after the evaluated revision are excluded and predecessor closures are reconstructed from facility_version_publications",
+        "overrides add hypothetical values without persisting them",
+        "every facility and equipment row of the evaluated scope contributes to the aggregate: counts, cohort sizes, changed values, invalid assignments, warnings and the digest",
+        "the response is bounded: at most limit target rows, at most 200 cohort member ids per cohort, at most 200 cohort migrations, warnings and invalid assignments, with exact totals alongside each sample",
+        "a region of any size is publishable; the page size never makes a preview invalid",
+        "writes nothing: no draft state, version, assignment or evaluation row is touched"
+      ],
+      "errors": [
+        "403 forbidden",
+        "404 unknown draft",
+        "422 malformed overrides"
+      ],
+      "example_request": {
+        "draftId": "rfd-...",
+        "overrides": [
+          {
+            "targetKind": "facility",
+            "targetId": "N-03",
+            "key": "self_service_24_7",
+            "value": true
+          },
+          {
+            "targetKind": "facility",
+            "targetId": "N-05",
+            "key": "self_service_24_7",
+            "value": false
+          }
+        ]
+      },
+      "example_response": {
+        "data": {
+          "valid": true,
+          "errors": [],
+          "previewHash": "cc61aa068fdf...",
+          "after": {
+            "cohorts": [
+              {
+                "key": "self_service_24_7=true",
+                "size": 6,
+                "facilityIds": [
+                  "COH-A",
+                  "..."
+                ]
+              }
+            ],
+            "belowMinimum": []
+          },
+          "impact": {
+            "cohortMigration": [
+              {
+                "facilityId": "N-03",
+                "from": null,
+                "to": "self_service_24_7=true"
+              }
+            ]
+          },
+          "invariants": {
+            "minimumCohortSize": 5,
+            "cohortMinimumSatisfied": true,
+            "targetCoverage": {
+              "kind": "facility",
+              "evaluated": 13,
+              "total": 13,
+              "fullCoverage": true
+            },
+            "coverage": {
+              "facilitiesTotal": 13,
+              "facilitiesAggregated": 13,
+              "facilitiesListed": 13,
+              "facilitiesEvaluated": 13,
+              "facilitiesTruncated": false,
+              "equipmentTotal": 0,
+              "equipmentAggregated": 0,
+              "equipmentListed": 0,
+              "equipmentEvaluated": 0,
+              "equipmentTruncated": false,
+              "fullCoverage": true,
+              "pageLimit": 500
+            },
+            "evaluatedScope": "region",
+            "publishable": true,
+            "historicalVersions": 0,
+            "historicalPublicationDigest": "<64 hex>"
+          }
+        }
+      }
+    },
+    {
+      "operation": "impact",
+      "kind": "read",
+      "grant": "config.write",
+      "input": [
+        "draftId",
+        "asOf?",
+        "revision?",
+        "limit? (page size, default 500, max 2000)",
+        "facilityIds?",
+        "overrides?"
+      ],
+      "output": [
+        "draftId",
+        "key",
+        "version",
+        "asOf",
+        "revision",
+        "valid",
+        "errors[]",
+        "impact",
+        "invariants",
+        "before",
+        "after"
+      ],
+      "errors": [
+        "403 forbidden",
+        "404 unknown draft",
+        "422 malformed overrides"
+      ],
+      "behaviour": [
+        "returns the same paired evaluation as preview without the previewHash",
+        "cohort migration, changed derived values and invalid assignments are counted over the whole evaluated scope; only the evidence lists are sampled"
+      ]
+    },
+    {
+      "operation": "publish",
+      "kind": "mutation",
+      "grant": "config.publish",
+      "input": [
+        "operationId",
+        "expectedVersion=draft.version",
+        "draftId",
+        "previewHash",
+        "predecessorId?"
+      ],
+      "output": [
+        "entityId",
+        "version",
+        "result.versionId",
+        "result.key",
+        "result.version",
+        "result.predecessorId",
+        "result.state",
+        "result.effectiveFrom",
+        "result.previewHash"
+      ],
+      "behaviour": [
+        "re-runs the sandbox preview over the whole region at asOf = draft.effectiveFrom and revision = ctx.seq − 1",
+        "the replay aggregates every facility and equipment row, so a region of any size publishes; only the discarded page is small",
+        "requires an exact previewHash match; any intervening commit, override or subset-scope preview invalidates it (the hash covers the evaluated scope, never the page size)",
+        "overlapping publications must be closed explicitly through predecessorId; the closure effective_to equals the new effectiveFrom",
+        "inserts an immutable published version and emits reference.published"
+      ],
+      "errors": [
+        "409 previewHash stale, mismatched or from a subset preview",
+        "409 predecessorId missing or invalid",
+        "409 state already published",
+        "409 expectedVersion stale",
+        "409 draft fails preview invariants",
+        "403 forbidden"
+      ],
+      "example_request": {
+        "operationId": "op-pub-1",
+        "expectedVersion": 1,
+        "draftId": "rfd-...",
+        "previewHash": "cc61aa068fdf...",
+        "predecessorId": null
+      },
+      "example_response": {
+        "data": {
+          "entityId": "rfv-self_service_24_7-1-6a7ac456",
+          "version": 1,
+          "result": {
+            "versionId": "rfv-self_service_24_7-1-6a7ac456",
+            "key": "self_service_24_7",
+            "version": 1,
+            "predecessorId": null,
+            "state": "published",
+            "effectiveFrom": "2026-12-06",
+            "previewHash": "cc61aa068fdf..."
+          }
+        }
+      }
+    },
+    {
+      "operation": "archive",
+      "kind": "mutation",
+      "grant": "config.publish",
+      "input": [
+        "operationId",
+        "expectedVersion=version.version",
+        "versionId",
+        "effectiveFrom? (default current demo date)",
+        "reason"
+      ],
+      "output": [
+        "entityId",
+        "version",
+        "result.versionId",
+        "result.key",
+        "result.state",
+        "result.effectiveTo"
+      ],
+      "behaviour": [
+        "sets the exclusive end of a published version without rewriting it",
+        "rejects a version already closed by a successor or already archived",
+        "earlier as-of evaluations keep reproducing the version in force at their date"
+      ],
+      "errors": [
+        "409 state",
+        "422 effectiveFrom",
+        "404 unknown version",
+        "403 forbidden"
+      ]
+    },
+    {
+      "operation": "assign",
+      "kind": "mutation",
+      "grant": "branch.edit (facility) or equipment.write (equipment)",
+      "input": [
+        "operationId",
+        "expectedVersion=0",
+        "targetKind",
+        "targetId",
+        "key",
+        "versionId",
+        "value",
+        "unit?",
+        "effectiveFrom",
+        "effectiveTo?",
+        "reason"
+      ],
+      "output": [
+        "entityId",
+        "version",
+        "result.assignmentId",
+        "result.targetKind",
+        "result.targetId",
+        "result.key",
+        "result.versionId",
+        "result.value",
+        "result.unit",
+        "result.effectiveFrom",
+        "result.effectiveTo"
+      ],
+      "validation": [
+        "versionId must be the published definition effective on effectiveFrom",
+        "value is validated against the pinned definition: scalar, unit dimension, allowed values and min/max",
+        "numeric values are canonical decimal strings; integer numbers are accepted, floating point numbers are rejected",
+        "overlapping assignments for the same target and key are rejected",
+        "text and boolean values must not carry a unit"
+      ],
+      "errors": [
+        "422 validation_failed",
+        "409 overlapping assignment",
+        "404 unknown target or definition",
+        "403 forbidden"
+      ],
+      "example_request": {
+        "operationId": "op-asg-1",
+        "expectedVersion": 0,
+        "targetKind": "facility",
+        "targetId": "N-03",
+        "key": "self_service_24_7",
+        "versionId": "rfv-self_service_24_7-1-6a7ac456",
+        "value": true,
+        "effectiveFrom": "2026-12-06",
+        "reason": "verified 24/7 vestibule"
+      },
+      "example_response": {
+        "data": {
+          "entityId": "rfa-...",
+          "version": 1,
+          "result": {
+            "assignmentId": "rfa-...",
+            "targetKind": "facility",
+            "targetId": "N-03",
+            "key": "self_service_24_7",
+            "versionId": "rfv-self_service_24_7-1-6a7ac456",
+            "value": true,
+            "unit": null,
+            "effectiveFrom": "2026-12-06",
+            "effectiveTo": null
+          }
+        }
+      }
+    },
+    {
+      "operation": "assignments",
+      "kind": "read",
+      "grant": "branch.read or equipment.write scoped to the target facility",
+      "input": [
+        "targetKind",
+        "targetId",
+        "asOf?",
+        "revision?",
+        "key?"
+      ],
+      "output": [
+        "targetKind",
+        "targetId",
+        "region",
+        "asOf",
+        "revision",
+        "items[]"
+      ],
+      "item_fields": [
+        "id",
+        "key",
+        "versionId",
+        "scalar",
+        "value",
+        "unit",
+        "effectiveFrom",
+        "effectiveTo",
+        "reason",
+        "actorId",
+        "recordedRevision",
+        "effectiveAt",
+        "definition"
+      ],
+      "behaviour": [
+        "returns assignments effective at asOf with recordedRevision <= revision"
+      ],
+      "errors": [
+        "403 forbidden",
+        "404 unknown target"
+      ]
+    },
+    {
+      "operation": "evaluate",
+      "kind": "read",
+      "grant": "regional access; results filtered to accessible facilities",
+      "input": [
+        "asOf?",
+        "revision?",
+        "limit? (default 200, max 1000)",
+        "facilityIds?"
+      ],
+      "output": [
+        "region",
+        "asOf",
+        "revision",
+        "catalog[]",
+        "facilities[]",
+        "equipment[]",
+        "cohorts[]",
+        "minCohortSize",
+        "belowMinimum[]",
+        "warnings[]",
+        "warningsTotal",
+        "invalidAssignments[]",
+        "invalidAssignmentsTotal",
+        "coverage",
+        "totals",
+        "digest"
+      ],
+      "facility_fields": [
+        "id",
+        "name",
+        "areaM2",
+        "floors",
+        "values{}",
+        "roles",
+        "cohort{}",
+        "cohortKey",
+        "invalid[]"
+      ],
+      "roles_fields": [
+        "denominators[]",
+        "subtenants[]",
+        "compliance[]",
+        "applicability[]",
+        "derived{}",
+        "descriptors{}"
+      ],
+      "statuses": [
+        "ok",
+        "missing",
+        "no_basis",
+        "invalid"
+      ],
+      "digest": "sha256 streamed over region, asOf, revision, pinned catalog version ids and every target in scope; independent of the page size",
+      "behaviour": [
+        "resolves the published catalog effective at asOf with recordedRevision <= revision",
+        "resolves assignments effective at asOf with recordedRevision <= revision and revalidates them against the effective definition",
+        "reconstructs facility publication state at revision from facility_version_publications and filters equipment by seq",
+        "evaluates derived expressions in dependency order with exact units",
+        "an inaccessible facility never appears in facilities or equipment, and never contributes to the aggregate",
+        "the aggregate covers every accessible facility; the row page is bounded by limit and reported as facilitiesListed/facilitiesTruncated",
+        "cohort sizes and belowMinimum are exact for the whole scope; cohort member ids are capped at 200 per cohort with membersTruncated set"
+      ],
+      "errors": [
+        "403 forbidden",
+        "422 validation_failed"
+      ],
+      "cohort_fields": [
+        "key",
+        "size (exact)",
+        "facilityIds[] (<=200 sample)",
+        "membersTruncated"
+      ],
+      "totals_fields": [
+        "facilitiesListed",
+        "facilitiesTotal",
+        "facilitiesTruncated",
+        "equipmentListed",
+        "equipmentTotal",
+        "equipmentTruncated"
+      ]
+    },
+    {
+      "operation": "snapshot",
+      "kind": "mutation",
+      "grant": "config.write",
+      "input": [
+        "operationId",
+        "expectedVersion=0",
+        "asOf?",
+        "revision?",
+        "limit? (max 2000)"
+      ],
+      "output": [
+        "entityId",
+        "version",
+        "result.evaluationId",
+        "result.region",
+        "result.asOf",
+        "result.revision",
+        "result.digest",
+        "result.manifest"
+      ],
+      "behaviour": [
+        "issues an immutable evaluation report at revision ctx.seq − 1",
+        "stores the pinned manifest (catalog version ids, aggregated counts, listed page, coverage, digest) and the full bounded result",
+        "the stored digest describes the complete aggregate, so a report reproduces the same digest at any page size",
+        "the stored result is the revision-scoped snapshot: later facility, equipment, assignment or publication rows do not change it",
+        "emits reference.evaluation.issued"
+      ],
+      "errors": [
+        "403 forbidden",
+        "422 validation_failed"
+      ],
+      "manifest_fields": [
+        "region",
+        "asOf",
+        "revision",
+        "limit",
+        "catalog[]",
+        "facilityCount (aggregated)",
+        "equipmentCount (aggregated)",
+        "facilitiesListed",
+        "coverage",
+        "digest"
+      ]
+    },
+    {
+      "operation": "report",
+      "kind": "read",
+      "grant": "config.write",
+      "input": [
+        "evaluationId"
+      ],
+      "output": [
+        "evaluationId",
+        "region",
+        "asOf",
+        "revision",
+        "digest",
+        "verified",
+        "manifest",
+        "result",
+        "issuedAt",
+        "actorId"
+      ],
+      "behaviour": [
+        "recomputes the evaluation at the stored as-of date and revision and reports verified=true only when the digest is identical",
+        "verification is page independent: the digest is recomputed over the complete aggregate, not over the stored page"
+      ],
+      "errors": [
+        "403 forbidden",
+        "404 unknown evaluation"
+      ]
+    }
+  ],
+  "error_envelope": {
+    "shape": {
+      "error": {
+        "code": "validation_failed | conflict | forbidden | not_found | malformed_input | idempotency_conflict",
+        "message": "string",
+        "details": {
+          "field": "string",
+          "reason": "string"
+        }
+      }
+    }
+  },
+  "invariants": [
+    "published reference versions and issued evaluations are immutable at the SQL level",
+    "preview never writes authoritative configuration, assignments or reports",
+    "aggregates are complete at any scale: counts, cohort sizes, changed values, invalid assignments and warnings cover every facility and equipment row in scope",
+    "the response is bounded: at most the requested page of target rows plus 200-item evidence samples, with exact totals beside every sample",
+    "the evaluation digest is a function of the complete aggregate, never of the page size, so snapshots and reports reproduce at any limit",
+    "publication requires an exact preview hash computed at the pre-command revision over the whole region scope; a subset-scope preview cannot publish",
+    "a text cohort stratifier must enumerate its allowed values, preventing singleton fragmentation",
+    "a published key cannot silently move between facility and equipment targets",
+    "a cohort below 5 objects blocks publication of the stratifier that forms it; pre-existing data-quality warnings do not block unrelated definitions",
+    "zero denominators and runtime division by zero return no_basis; no response contains Infinity or NaN",
+    "all unit arithmetic is exact rational arithmetic normalised to the declared unit",
+    "as-of evaluation is deterministic for a fixed asOf and revision; facility closures are reconstructed from append-only publication rows rather than current mutable rows"
+  ],
+  "tests": {
+    "file": "test/reference.test.js",
+    "coverage": [
+      "typed draft validation and version numbering",
+      "non-mutating sandbox preview and impact",
+      "preview-hash publication, predecessor closure and duplicate refusal",
+      "historical as-of reproduction and immutable issued reports",
+      "archive semantics",
+      "exact unit arithmetic (0.45 kW -> 324 kWh/month)",
+      "zero denominator no_basis",
+      "cohort minimum and text stratifier enumeration",
+      "closed expression language, unit mismatch, depth budget and division by zero constant",
+      "region and capability scope isolation",
+      "typed assignment, overlap refusal and idempotent replay",
+      "unit-aware rounding and dimension-checked comparison",
+      "target immutability across versions",
+      "prior-revision report survives a later facility publication with an earlier effective date",
+      "a network-scale region (2213 facilities) publishes with exact aggregates, a bounded response and a page-independent digest",
+      "a subset-scope preview hash is refused at publication"
+    ],
+    "command": "node --test test/reference.test.js"
+  },
+  "limitations": [
+    "The lead owns HTTP wiring, the migration registry and seeded grants; this module assumes the documented command/refresh contract.",
+    "Cohort minimum enforcement applies at preview and publication; later assignments can create a small cohort, which evaluate reports as belowMinimum rather than blocking data entry.",
+    "Cohort member lists, cohort migrations, warnings and invalid assignments are capped at 200 sampled entries per response; the size, migration, warning and invalid totals are exact over the whole scope, so a consumer reading only a sample must not infer completeness from it.",
+    "A preview requested with facilityIds is a partial-scope what-if: it is valid for inspection but its previewHash can never authorise publication.",
+    "The digest covers the complete aggregate and the canonical per-target evaluation, so a change in an assigned value, a built-in facility dimension or the pinned catalog changes it; it does not include the page that was returned.",
+    "Text and date derived expressions are not supported; text and date roles remain field definitions.",
+    "A definition cannot reference an unpublished draft of another key; publish dependencies first.",
+    "Only facilities with a published facility version effective as-of participate; synthetic network facts without a facility version are excluded rather than fabricated.",
+    "Publication is authorized by config.publish; independent four-eyes approval is not required by this stream (the existing terms flow keeps that separation for financial terms).",
+    "evaluate is filtered by facility scope; an administrator with only config.write receives an empty facility list and should use preview, impact or snapshot.",
+    "reference_assignments are the stream-owned semantic value layer; the legacy config typed fields remain stored inside facility_versions.custom_values_json and are not merged automatically.",
+    "Facility versions are mutable in the legacy lifecycle (publishing a successor rewrites the predecessor effective_to); reference as-of evaluation reconstructs closures from facility_version_publications and seq, so a report issued before a later publication keeps reproducing the prior revision."
+  ],
+  "verification": {
+    "unit_tests": "node --test test/reference.test.js: 19/19 pass",
+    "full_suite": "See acceptance.md for the integrated release test results.",
+    "http_wiring": "real POST /api/balance/reference/{operation} through src/api.js and src/balance/router.js; session, CSRF and regional denials exercised",
+    "local_acceptance": {
+      "command": "node scripts/accept-local.mjs",
+      "database": "fresh synthetic demo database, 38014 facilities (30413 north)",
+      "assertions": [
+        "draft, preview (limit 100) and publish of a region definition succeed at 38014 facilities",
+        "preview.invariants.targetCoverage is 30413/30413 with fullCoverage true",
+        "preview leaves commitSeq, versions, drafts, assignments and evaluations unchanged"
+      ],
+      "reference_preview_ms": "239 to 436 ms across runs on this machine, depending on load from other suites"
+    },
+    "benchmark": {
+      "environment": "SQLite file, Node 26.3.0, 4 catalog keys (2 assigned fields, 1 derived, 1 built-in)",
+      "targets": [
+        500,
+        1000,
+        2000,
+        5000,
+        10000,
+        20000,
+        30000
+      ],
+      "best_ms": [
+        143,
+        132,
+        134,
+        156,
+        173,
+        222,
+        255
+      ],
+      "marginal_us_per_target": "3 to 5 between 5000 and 30000 targets; the fixed part is the revision-scoped snapshot query",
+      "page": "limit 200 held constant while the aggregate covered the whole scope"
+    },
+    "notes": [
+      "published versions and evaluations reject UPDATE/DELETE in the tests",
+      "preview leaves commit sequence, versions, drafts, assignments and evaluations unchanged",
+      "recorded digest is identical for limit 5 and limit 1000 over the same scope"
+    ]
+  }
+}

@@ -46,12 +46,12 @@ export function caseComparison(db, item, compareId, evidenceIds = []) {
 }
 
 export const caseActions = {
-  new: ['triage'],
-  triage: ['request_evidence', 'propose', 'escalate', 'abandon'],
-  evidence_requested: ['attach_evidence', 'escalate', 'abandon'],
-  evidenced: ['propose', 'request_evidence', 'attach_evidence', 'escalate', 'abandon'],
-  decision_pending: ['approve', 'escalate', 'abandon'],
-  approved: ['close', 'refer'],
+  new: ['triage', 'assign'],
+  triage: ['assign', 'request_evidence', 'propose', 'escalate', 'abandon'],
+  evidence_requested: ['assign', 'attach_evidence', 'escalate', 'abandon'],
+  evidenced: ['assign', 'propose', 'request_evidence', 'attach_evidence', 'escalate', 'abandon'],
+  decision_pending: ['assign', 'approve', 'escalate', 'abandon'],
+  approved: ['assign', 'close', 'refer'],
   posted: ['close'],
   declined: ['close', 'refer'],
 };

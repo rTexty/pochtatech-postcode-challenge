@@ -1,3 +1,6 @@
+import { mayReadAccountMetadata, mayReadMeter, mayReadCase, caseScope } from './data-access.js';
+import { receiveInvoice, attestAdjustmentEvidence } from './services.js';
+import { balanceOperation } from './balance/router.js';
 import { accountTermsHistory, civilDate, configHistory, configPredecessor, currentRevocableGrants, facilityApplicability, grantManagement, isCurrentGrant,
   meterRetirement, meterSegmentHistory, requireEffectiveType, retireMeter } from './lifecycle.js';
 import { admittedReadingsAt, checkReplacementNeighbors, replacementWitness } from './meter-history.js';
@@ -5,6 +8,8 @@ import { verificationForWork } from './verification.js';
 import { authorizeMeasurement, changeMeasurement, measurementContext, measurementDetail, measurementKinds,
   measurementNow, measurementRecord, rejectDuplicateMeasurementUpload, validateMeasurementInstrument, verifyMeasurement } from './measurement.js';
 import { caseActions, caseAt, caseComparison, caseRecommendation, snapshotCase } from './case-evidence.js';
+import { operationalBrief } from './briefing.js';
+import { buildReport } from './report-builder.js';
 import { draftTerms, publishTerms } from './terms.js';
 import {authorizePacket,initializeSettlementGroup,settlementPacket} from './settlement-group.js';
 import { capabilitiesFor, createSession, currentSession, loginRateLimited, recordLoginFailure, revokeSession, validateCsrf, requireCapability, requireFacilityScope, requireAccountScope, landingFor, activeGrants, scopeMatches, hashPassword, hasCapability } from './auth.js';
@@ -58,6 +63,17 @@ import {
   nowIso,
 } from './util.js';
 
+function resourceUnit(db, resource) {
+  requireNonEmptyString(resource,'resource',80);
+  const date = getMeta(db,'demoClock',nowIso()).slice(0,10);
+  const row = db.prepare(`SELECT definition_json FROM config_versions WHERE kind='resource' AND key=? AND state='published'
+    AND effective_from<=? AND (effective_to IS NULL OR effective_to>?) ORDER BY version DESC LIMIT 1`).get(resource,date,date);
+  const standard = new Map([['electricity','kWh'],['heat','Gcal'],['water','m3'],['gas','m3']]);
+  const unit = row ? parseJson(row.definition_json,{}).unit : standard.get(resource);
+  if (!unit) throw validationError('resource','unknown resource unit');
+  return unit;
+}
+
 function validateBranchDraft(body) {
   requireIsoDate(body.effectiveFrom, 'effectiveFrom');
   if (body.effectiveTo && requireIsoDate(body.effectiveTo, 'effectiveTo') <= body.effectiveFrom) {
@@ -65,13 +81,26 @@ function validateBranchDraft(body) {
   }
   if (parseDecimal(String(body.areaM2), 'areaM2').num <= 0n) throw validationError('areaM2', 'must be positive');
   requireInteger(body.floors, 'floors', { min: 1 });
-  if (!body.hours || typeof body.hours !== 'object') throw validationError('hours', 'expected opening hours');
+  for (const key of ['name','address','climateBand','reason']) requireNonEmptyString(body[key],key,500);
+  requireKeys(body.hours,['mon','tue','wed','thu','fri','sat','sun']);
+  for (const windows of Object.values(body.hours)) {
+    if (!Array.isArray(windows) || windows.length>24) throw validationError('hours','invalid daily intervals');
+    let end='';
+    for (const window of windows) {
+      requireKeys(window,['from','to']);
+      const clock = value => typeof value==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+      if (!clock(window.from) || !(clock(window.to) || window.to==='24:00') || window.from<end || window.from>=window.to) {
+        throw validationError('hours','supply ordered non-overlapping local opening intervals');
+      }
+      end=window.to;
+    }
+  }
   if (typeof body.timeZone !== 'string' || !body.timeZone) throw validationError('timeZone', 'expected IANA time zone');
   try { new Intl.DateTimeFormat('en', { timeZone: body.timeZone }); }
   catch { throw validationError('timeZone', 'expected IANA time zone'); }
 }
 
-function readBody(req, max = 6 * 1024 * 1024) {
+function readBody(req, max = 7 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
@@ -79,14 +108,31 @@ function readBody(req, max = 6 * 1024 * 1024) {
       size += chunk.length;
       if (size > max) {
         reject(validationError('body', 'request too large', 'payload_too_large', 413));
-        req.destroy();
+        chunks.length = 0;
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
       if (!chunks.length) return resolve({});
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(malformedError('JSON body expected')); }
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return reject(malformedError('JSON object expected'));
+        const pending=[[body,0]];
+        let fields=0;
+        while (pending.length) {
+          const [container,depth]=pending.pop();
+          if (depth>48) return reject(malformedError('JSON nesting exceeds 48 levels'));
+          const keys=Object.keys(container);
+          fields+=keys.length;
+          if (fields>150000) return reject(malformedError('JSON object exceeds field limit'));
+          for (const key of keys) {
+            if (['__proto__','constructor','prototype'].includes(key)) return reject(malformedError('reserved property name'));
+            if (container[key] && typeof container[key]==='object') pending.push([container[key],depth+1]);
+          }
+        }
+        resolve(body);
+      } catch { reject(malformedError('JSON body expected')); }
     });
     req.on('error', reject);
   });
@@ -103,7 +149,10 @@ function sessionData(db, auth) {
   return {
     userId: auth.user.id,
     login: auth.user.login,
-    landing: landingFor(auth.user),
+    name: auth.user.name,
+    role: auth.user.role,
+    region: auth.user.region,
+    landing: landingFor(auth.user) === '/network' && !hasCapability(db, auth.user.id, 'network.read') ? '/today' : landingFor(auth.user),
     capabilities: capabilitiesFor(db, auth.user.id),
     csrfToken: auth.session.csrf_token,
   };
@@ -137,35 +186,40 @@ function visibleEvidence(db, user, row) {
 function reportGrantNames(kind) {
   if (kind === 'evidence_replay') return ['replay.read', 'replay.export'];
   if (kind === 'settlements') return ['report.create', 'export', 'finance.settlements.export'];
-  if (kind === 'network') return ['report.create', 'export', 'network.read'];
+  if (kind === 'network' || kind === 'energy_performance') return ['report.create', 'export', 'network.read'];
   return ['report.create', 'export'];
 }
 
 function authorizeReportSnapshot(db, user, report) {
+  const grants = activeGrants(db,user.id);
+  function check(cap,scope) {
+    if (!grants.some(grant=>grant.capability===cap && scopeMatches(grant.scope,scope))) throw forbiddenError('missing grant: '+cap);
+  }
   const manifest = parseJson(report.manifest_json, {});
   if (report.kind === 'settlement_group') {
     authorizePacket(db, user, report.target_id, true);
     if (Array.isArray(manifest.readScopes)) {
       for (const scope of manifest.readScopes) {
         for (const cap of ['accounts.read', 'finance.packet.read', 'finance.packet.export']) {
-          requireCapability(db, user, cap, scope);
+          check(cap,scope);
         }
       }
     } else throw forbiddenError('report has no pinned scope');
     return manifest;
   }
   if (manifest.region !== user.region) throw forbiddenError('report is outside authorized region');
-  for (const cap of reportGrantNames(report.kind)) requireCapability(db, user, cap, { region: manifest.region });
+  for (const cap of reportGrantNames(report.kind)) check(cap,{region:manifest.region});
   const rowCaps = {
     settlements: ['accounts.read', 'finance.settlements.export'],
     invoice: ['accounts.read'],
     network: ['network.read'],
+    energy_performance: ['network.read'],
   }[report.kind];
   if (rowCaps) {
     if (!Array.isArray(manifest.readScopes)) throw forbiddenError('report has no pinned scope');
     for (const scope of manifest.readScopes) {
-      if (report.kind === 'network' && scope.accountId) requireCapability(db, user, 'accounts.read', scope);
-      else for (const cap of rowCaps) requireCapability(db, user, cap, scope);
+      if (report.kind === 'network' && scope.accountId) check('accounts.read',scope);
+      else for (const cap of rowCaps) check(cap,scope);
     }
   }
   return manifest;
@@ -210,23 +264,11 @@ function queryRevision(db, query) {
   return requireInteger(Number(query.revision), 'revision', { min: 0, max: current });
 }
 
-function mayReadAccountMetadata(db, user, account) {
-  const region = account.region ?? db.prepare('SELECT region FROM facilities WHERE id=?').get(account.facility_id)?.region;
-  const scope = financeScope({ ...account, account_id: account.id, region });
-  return hasCapability(db, user.id, 'reading.submit', scope) || ['post', 'landlord'].some((payer) =>
-    hasCapability(db, user.id, 'accounts.read', { ...scope, payer }));
-}
 
-function caseScope(db, item) {
-  return { region: db.prepare('SELECT region FROM facilities WHERE id=?').get(item.facility_id)?.region,
-    facilityId: item.facility_id, accountId: item.account_id, resource: item.resource };
-}
 
-function mayReadCase(db, user, item) {
-  const scope = caseScope(db, item);
-  return ['case.manage', 'case.refer', 'triage.read', 'explain.read'].some((cap) =>
-    hasCapability(db, user.id, cap, scope));
-}
+
+
+
 
 function scopedBranchVersion(db, user, version) {
   const schema = db.prepare('SELECT definition_json FROM config_versions WHERE id=?').get(version.type_version_id);
@@ -237,12 +279,7 @@ function scopedBranchVersion(db, user, version) {
   return { ...version, custom_values_json: JSON.stringify(allowed) };
 }
 
-function mayReadMeter(db, user, meter) {
-  const region = db.prepare('SELECT region FROM facilities WHERE id=?').get(meter.facility_id)?.region;
-  const scope = { region, facilityId: meter.facility_id, accountId: meter.account_id, resource: meter.resource };
-  return ['reading.submit', 'meter.manage'].some((cap) => hasCapability(db, user.id, cap, scope)) ||
-    (meter.account_id && ['post', 'landlord'].every((payer) => hasCapability(db, user.id, 'accounts.read', { ...scope, payer })));
-}
+
 
 function branchType(db, id, date) {
   return requireEffectiveType(db, id, 'branch', date).key;
@@ -353,8 +390,72 @@ export function createApiHandler({ db, productRoot }) {
           return res.end();
         }
       }
+      if (!auth && parts[0] === 'demo-context' && req.method === 'GET') {
+        if (!String(getMeta(db, 'fixtureId', '')).startsWith('T2-FIXTURE-')) throw notFoundError('demo context unavailable');
+        const users = db.prepare("SELECT login,name,role FROM users WHERE region IN ('north','south') ORDER BY CASE role WHEN 'regional' THEN 1 WHEN 'manager' THEN 2 WHEN 'employee' THEN 3 WHEN 'operations' THEN 4 WHEN 'finance' THEN 5 ELSE 9 END, login").all()
+          .map((row) => ({ login: row.login, name: row.name, role: row.role }));
+        return jsonResponse(res, 200, { data: { users, passwordHint: 'balans-demo-7302', generatedAt: getMeta(db, 'demoClock', nowIso()) } });
+      }
+      if (parts[0] === 'balance' && parts.length === 3 && req.method === 'POST') {
+        const [, name, operation] = parts;
+        const external = name === 'collaboration' && operation.startsWith('external-');
+        if (!sameOrigin(req)) throw forbiddenError('cross-origin request');
+        if (!external && !auth) throw validationError('session','session required','session_required',401);
+        const refresh = () => {
+          if (external) throw forbiddenError('external token has no session authority');
+          const live = currentSession(db, req);
+          validateCsrf(live, req);
+          return live.user;
+        };
+        if (!external) refresh();
+        const body = await readBody(req);
+        const abort = new AbortController();
+        const cancel = () => abort.abort();
+        res.once('close', cancel);
+        try {
+          const data = await balanceOperation({ db, name, operation, body, refresh, signal:abort.signal,
+            headers:{cookie:req.headers.cookie,'x-csrf-token':req.headers['x-csrf-token']},
+            user:external ? null : refresh(),
+            command:(allowed, authorize, worker) => {
+              refresh();
+              return command(req, auth, 'balance/'+name+'/'+operation, body, allowed, authorize, null, worker, () => {});
+            }
+          });
+          return jsonResponse(res,200,{data});
+        } finally { res.off('close',cancel); }
+      }
       if (!auth) {
         const err = new Error('session required'); err.status = 401; err.code = 'session_required'; err.details = { reason: 'session required' }; throw err;
+      }
+
+      if (req.method === 'GET' && parts[0] === 'brief') {
+        return jsonResponse(res, 200, { data: readTx(db, () => operationalBrief(db, auth.user, query)) });
+      }
+
+      if (req.method === 'POST' && parts[0] === 'report-query') {
+        validateCsrf(auth, req);
+        if (!sameOrigin(req)) throw forbiddenError('cross-origin report query');
+        const body = await readBody(req);
+        return jsonResponse(res, 200, { data: readTx(db, () => buildReport(db, auth.user, body)) });
+      }
+
+      if (req.method === 'GET' && parts[0] === 'reports-saved') {
+        return jsonResponse(res, 200, { data: readTx(db, () => JSON.parse(getMeta(db, `savedReports:${auth.user.id}`, '[]'))) });
+      }
+
+      if (req.method === 'POST' && parts[0] === 'reports-saved') {
+        validateCsrf(auth, req);
+        if (!sameOrigin(req)) throw forbiddenError('cross-origin report save');
+        const body = await readBody(req);
+        if (!body?.title || !body?.reportState) throw Object.assign(new Error('Для сохранения нужны название и состояние отчёта'), { status: 400 });
+        return jsonResponse(res, 200, { data: commandTx(db, { operationId: null, fingerprint: null, actorId: auth.user.id }, () => {
+          const key = `savedReports:${auth.user.id}`;
+          const list = JSON.parse(getMeta(db, key, '[]'));
+          const entry = { title: String(body.title).slice(0, 200), reportState: body.reportState, prompt: String(body.prompt || '').slice(0, 500), savedAt: getMeta(db, 'demoClock', nowIso()) };
+          const next = [entry, ...list.filter((item) => item.title !== entry.title)].slice(0, 20);
+          setMeta(db, key, JSON.stringify(next));
+          return { saved: entry, total: next.length };
+        }) });
       }
 
       if (req.method === 'GET' && parts[0] === 'today') {
@@ -368,7 +469,9 @@ export function createApiHandler({ db, productRoot }) {
           const last = db.prepare(`SELECT * FROM readings WHERE meter_id=? AND status='accepted' ORDER BY observed_at DESC LIMIT 1`).get(meter.id);
           return { meterId: meter.id, facilityId: meter.facility_id, resource: meter.resource, register: meter.register, unit: meter.unit, meterVersion: meter.version, previousValue: last?.value ?? null, due: true };
         });
-        const workRows = db.prepare(`SELECT * FROM work WHERE assignee_id=? OR team_id IN (SELECT team_id FROM work WHERE assignee_id=?) ORDER BY due_at LIMIT 50`).all(auth.user.id, auth.user.id);
+        const workRows = db.prepare(`SELECT w.*, f.region FROM work w JOIN facilities f ON f.id=w.facility_id
+          WHERE w.assignee_id=? OR w.team_id IN (SELECT team_id FROM work WHERE assignee_id=?) ORDER BY w.due_at`).all(auth.user.id,auth.user.id)
+          .filter(w=>activeGrants(db,auth.user.id).some(grant=>scopeMatches(grant.scope,{region:w.region,facilityId:w.facility_id}))).slice(0,50);
         const reminders = workRows.filter((w) => !['reviewed', 'awaiting_verification', 'verified', 'verification_insufficient'].includes(w.state)).map((w) => ({
           workId: w.id, version: w.version, typeVersionId: w.type_version_id, dueAt: w.due_at, scheduledAt: w.scheduled_at, state: w.state,
           assigneeId: w.assignee_id, mine: w.assignee_id === auth.user.id,
@@ -383,9 +486,8 @@ export function createApiHandler({ db, productRoot }) {
 
       if (req.method === 'GET' && parts[0] === 'branches' && parts.length === 1) {
         let rows = db.prepare(`SELECT facilities.*, facility_versions.name,facility_versions.address,facility_versions.area_m2,facility_versions.photo_id,facility_versions.version AS fv_version FROM facilities JOIN facility_versions ON facility_versions.facility_id=facilities.id AND facility_versions.version=facilities.current_version ORDER BY facilities.id`).all();
-        rows = rows.filter((row) => {
-          try { requireFacilityScope(db, auth.user, row.id); return true; } catch { return false; }
-        });
+        const grants = activeGrants(db, auth.user.id);
+        rows = rows.filter(row => grants.some(grant => scopeMatches(grant.scope,{region:row.region,facilityId:row.id})));
         if (query.region) rows = rows.filter((r) => r.region === query.region);
         if (query.type) rows = rows.filter((r) => r.type_key === query.type);
         return jsonResponse(res, 200, { data: cursorPage(rows, query, (r) => ({ id: r.id, region: r.region, type: r.type_key, status: r.status, version: r.version ?? r.current_version, name: r.name, address: r.address, areaM2: r.area_m2, photoId: r.photo_id })) });
@@ -498,7 +600,7 @@ export function createApiHandler({ db, productRoot }) {
         }) });
       }
 
-      if (parts[0] === 'evidence' && req.method === 'POST') {
+      if (parts[0] === 'evidence' && parts.length === 1 && req.method === 'POST') {
         const body = await readBody(req);
         const upload = validateEvidenceUpload(db, body);
         const isMeasurement = measurementKinds.has(body.kind);
@@ -523,6 +625,27 @@ export function createApiHandler({ db, productRoot }) {
         } : undefined) });
       }
 
+      if (parts[0]==='evidence' && parts.length===3 && parts[2]==='attest' && req.method==='POST') {
+        const body=await readBody(req);
+        const evidence=evidenceRow(db,parts[1]);
+        if (evidence.parent_kind!=='invoice_line') throw notFoundError('invoice instrument required');
+        const line=lineContext(db,evidence.parent_id);
+        const scope=financeScope(line,body.payer);
+        const authorize=user=>{
+          requireCapability(db,user,'accounts.read',scope);
+          requireCapability(db,user,'finance.approve',scope);
+          const uploaded=db.prepare("SELECT actor_id FROM events WHERE entity_id=? AND type='entity.created' AND grant='evidence.write'").get(evidence.id);
+          if (!uploaded || uploaded.actor_id===user.id) throw forbiddenError('an independent instrument reviewer is required');
+        };
+        return jsonResponse(res,200,{data:await command(req,auth,'evidence/'+evidence.id+'/attest',body,['payer','amountK'],authorize,null,ctx=>{
+          if (body.expectedVersion!==0 || evidence.reviewed_by) throw conflictError('expectedVersion','instrument already reviewed');
+          if (!['post','landlord'].includes(body.payer) || !Number.isSafeInteger(body.amountK)) throw validationError('claim','payer and exact amount required');
+          const proof=attestAdjustmentEvidence(db,{payer:body.payer,amount_k:body.amountK},line,evidence.id,auth.user.id);
+          ctx.emit({type:'evidence.attested',entityId:evidence.id,entityVersion:1,actorId:auth.user.id,scope,grant:'finance.approve',payload:{digest:proof.digest}});
+          return {entityId:evidence.id,version:1,result:{reviewer:proof.reviewer,digest:proof.digest}};
+        })});
+      }
+
       if (parts[0] === 'evidence' && parts[1] && req.method === 'GET') {
         const row = evidenceRow(db, parts[1]);
         if (!visibleEvidence(db, auth.user, row)) throw notFoundError('unknown or out-of-scope evidence');
@@ -543,6 +666,10 @@ export function createApiHandler({ db, productRoot }) {
         const body = await readBody(req);
         const facility = requireFacilityScope(db, auth.user, body.facilityId);
         return jsonResponse(res, 200, { data: await command(req, auth, 'meters', body, ['facilityId', 'accountId', 'resource', 'register', 'unit', 'boundary', 'verificationDue'], 'meter.manage', { facilityId: facility.id, region: facility.region }, (ctx) => {
+          if (body.unit !== resourceUnit(db,body.resource)) throw validationError('unit','incompatible resource unit');
+          requireNonEmptyString(body.register,'register',80);
+          requireNonEmptyString(body.boundary,'boundary',160);
+          if (body.verificationDue) requireIsoDate(body.verificationDue,'verificationDue');
           if (body.accountId && !db.prepare('SELECT id FROM accounts WHERE id=? AND facility_id=? AND resource=?')
             .get(body.accountId, facility.id, body.resource)) throw notFoundError('unknown meter account');
           const id = randomId('m');
@@ -715,6 +842,24 @@ export function createApiHandler({ db, productRoot }) {
         }) });
       }
 
+      if (parts[0] === 'accounts' && parts.length === 1 && req.method === 'POST') {
+        const body = await readBody(req);
+        const facility = requireFacilityScope(db, auth.user, body.facilityId);
+        const scope = {region:facility.region,facilityId:facility.id,resource:body.resource};
+        return jsonResponse(res,200,{data:await command(req,auth,'accounts',body,
+          ['facilityId','resource','supplier','contract'],'account.create',scope,ctx => {
+            if (body.expectedVersion !== 0) throw conflictError('expectedVersion','new account requires version zero');
+            resourceUnit(db,body.resource);
+            requireNonEmptyString(body.supplier,'supplier',200);
+            requireNonEmptyString(body.contract,'contract',200);
+            const id = randomId('acct');
+            db.prepare('INSERT INTO accounts(id,facility_id,resource,supplier,contract,state,version,created_at) VALUES(?,?,?,?,?,?,1,?)')
+              .run(id,facility.id,body.resource,body.supplier,body.contract,'active',nowIso());
+            ctx.emit({type:'account.created',entityId:id,entityVersion:1,actorId:auth.user.id,grant:'account.create',scope});
+            return {entityId:id,version:1,result:{accountId:id}};
+          })});
+      }
+
       if (parts[0] === 'accounts' && req.method === 'GET' && parts.length === 1) {
         let rows = db.prepare('SELECT accounts.*, facilities.region FROM accounts JOIN facilities ON facilities.id=accounts.facility_id ORDER BY accounts.id').all();
         rows = rows.filter((row) => mayReadAccountMetadata(db, auth.user, row));
@@ -740,28 +885,7 @@ export function createApiHandler({ db, productRoot }) {
         const body = await readBody(req);
         const account = requireAccountScope(db, auth.user, parts[1]);
         return jsonResponse(res, 200, { data: await command(req, auth, `accounts/${account.id}/invoices`, body, ['periodFrom', 'periodTo', 'invoiceNumber', 'evidenceId', 'lines'], 'reading.submit', { accountId: account.id, facilityId: account.facility_id, region: requireFacilityScope(db, auth.user, account.facility_id).region, resource: account.resource }, (ctx) => {
-          requireIsoDate(body.periodFrom, 'periodFrom'); requireIsoDate(body.periodTo, 'periodTo');
-          if (body.periodTo <= body.periodFrom) throw validationError('periodTo', 'must follow period start');
-          requireNonEmptyString(body.invoiceNumber, 'invoiceNumber');
-          if (db.prepare('SELECT id FROM invoices WHERE account_id=? AND period_from=? AND period_to=? AND invoice_number=?').get(account.id, body.periodFrom, body.periodTo, body.invoiceNumber)) {
-            throw conflictError('invoiceNumber', 'supplier invoice is already received');
-          }
-          if (body.evidenceId) {
-            const evidence = evidenceRow(db, body.evidenceId);
-            if (evidence.parent_kind !== 'account' || evidence.parent_id !== account.id) throw validationError('evidenceId', 'evidence must belong to this account');
-          }
-          if (!Array.isArray(body.lines) || !body.lines.length) throw validationError('lines', 'at least one invoice line required');
-          const id = randomId('inv');
-          db.prepare('INSERT INTO invoices(id,account_id,period_from,period_to,invoice_number,evidence_id,status,version,received_at,seq) VALUES(?,?,?,?,?,?,?,?,?,?)')
-            .run(id, account.id, body.periodFrom, body.periodTo, body.invoiceNumber, body.evidenceId || null, 'received', 1, nowIso(), ctx.seq);
-          const ins = db.prepare('INSERT INTO invoice_lines(id,invoice_id,line_key,quantity,unit,amount_k,interval_refs_json,prior_corrections_json,component,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
-          for (const line of body.lines) {
-            if (!line.lineKey || !line.unit || !Number.isSafeInteger(line.amountK)) throw validationError('lines', 'lineKey, unit and integer amountK required');
-            parseDecimal(String(line.quantity), 'lines.quantity');
-            ins.run(randomId('il'), id, line.lineKey, String(line.quantity), line.unit, line.amountK, JSON.stringify(line.intervalRefs || []), JSON.stringify(line.priorAppliedCorrections || []), line.component || 'energy', nowIso());
-          }
-          ctx.emit({ type: 'entity.created', entityId: id, entityVersion: 1, actorId: auth.user.id, grant: 'reading.submit', scope: { accountId: account.id, facilityId: account.facility_id }, payload: { invoiceNumber: body.invoiceNumber, lines: body.lines.length } });
-          return { entityId: id, version: 1, result: { invoiceId: id, state: 'received' } };
+          return receiveInvoice(db,ctx,auth.user,account,body);
         }) });
       }
 
@@ -905,7 +1029,19 @@ export function createApiHandler({ db, productRoot }) {
         const snapshot = db.prepare('SELECT snapshot_json FROM case_revisions WHERE case_id=? AND version=?').get(item.id, item.version);
         const stored = parseJson(snapshot?.snapshot_json, {});
         const physicalQuantity = stored.physicalQuantity ?? null;
-        return jsonResponse(res, 200, { data: { id: item.id, version: item.version, facilityId: item.facility_id, accountId: item.account_id, invoiceId: item.invoice_id, compareInvoiceId: item.compare_invoice_id, resource: item.resource, periodFrom: item.period_from, periodTo: item.period_to, status: item.status, disposition: item.disposition, payer: item.payer, deltaK: item.delta_k, physicalQuantity, recommendation: caseRecommendation(db, item), allowedActions: (caseActions[item.status] ?? []).filter((action) => action === 'refer'
+        const owner = db.prepare('SELECT id,login,name FROM users WHERE id=?').get(item.owner_id);
+        const invoiceLineIds = db.prepare('SELECT id FROM invoice_lines WHERE invoice_id IN (?,?)').all(item.invoice_id, item.compare_invoice_id || '').map((line) => line.id);
+        const evidenceRows = db.prepare(`SELECT * FROM evidence WHERE (parent_kind='case' AND parent_id=?) OR (parent_kind='account' AND parent_id=?) OR (parent_kind='invoice_line' AND parent_id IN (${invoiceLineIds.map(() => '?').join(',') || "''"})) ORDER BY date,id`)
+          .all(item.id, item.account_id, ...invoiceLineIds)
+          .map((row) => ({ ...row, claims: parseJson(row.claims_json, []) }))
+          .filter((row) => visibleEvidence(db, auth.user, row))
+          .map((row) => ({ id: row.id, parentKind: row.parent_kind, parentId: row.parent_id, kind: row.kind, date: row.date,
+            fileName: row.file_name, mime: row.mime, digest: row.digest, signer: row.signer, documentRef: row.document_ref,
+            reviewedBy: row.reviewed_by, reviewedAt: row.reviewed_at, claims: row.claims }));
+        const facilityVersion = db.prepare('SELECT name FROM facility_versions WHERE facility_id=? AND version=(SELECT current_version FROM facilities WHERE id=?)').get(item.facility_id, item.facility_id);
+        const linkedWork = db.prepare('SELECT id,version,type_version_id,state,scheduled_at,due_at,minutes,skill,assignee_id,team_id FROM work WHERE case_id=? ORDER BY due_at').all(item.id)
+          .map((work) => ({ id: work.id, version: work.version, typeVersionId: work.type_version_id, state: work.state, scheduledAt: work.scheduled_at, dueAt: work.due_at, minutes: work.minutes, skill: work.skill, assigneeId: work.assignee_id, teamId: work.team_id }));
+        return jsonResponse(res, 200, { data: { id: item.id, version: item.version, facilityId: item.facility_id, facilityName: facilityVersion?.name ?? null, accountId: item.account_id, invoiceId: item.invoice_id, compareInvoiceId: item.compare_invoice_id, resource: item.resource, periodFrom: item.period_from, periodTo: item.period_to, status: item.status, disposition: item.disposition, payer: item.payer, deltaK: item.delta_k, ownerId: item.owner_id, ownerName: owner?.name ?? null, ownerLogin: owner?.login ?? null, dueAt: item.due_at, work: linkedWork, evidence: evidenceRows, physicalQuantity, recommendation: caseRecommendation(db, item), allowedActions: (caseActions[item.status] ?? []).filter((action) => action === 'refer'
           ? item.payer === 'landlord' && hasCapability(db, auth.user.id, 'case.refer', caseScope(db, item))
           : hasCapability(db, auth.user.id, 'case.manage', caseScope(db, item)) &&
             !(action === 'close' && item.status === 'approved' && item.disposition === 'adjust')), buckets, candidates: parseJson(item.candidates_json, []), nextAction: { key: 'request_evidence', label: 'Запросить поверку/доказательство', costK: 1200, sourceRefs: [] }, gates: stored.gates ?? [], sourceRefs: [{ kind: 'case', id: item.id, version: item.version, evidenceId: null }] } });
@@ -916,7 +1052,7 @@ export function createApiHandler({ db, productRoot }) {
         const item = db.prepare('SELECT * FROM cases WHERE id=?').get(parts[1]);
         if (!item) throw notFoundError('unknown case');
         const capability = body.action === 'refer' ? 'case.refer' : 'case.manage';
-        return jsonResponse(res, 200, { data: await command(req, auth, `cases/${item.id}/action`, body, ['action', 'reason', 'evidenceIds', 'disposition', 'recipientId', 'workId', 'compareInvoiceId'], capability, { facilityId: item.facility_id, region: requireFacilityScope(db, auth.user, item.facility_id).region, accountId: item.account_id, resource: item.resource }, (ctx) => {
+        return jsonResponse(res, 200, { data: await command(req, auth, `cases/${item.id}/action`, body, ['action', 'reason', 'evidenceIds', 'disposition', 'recipientId', 'workId', 'compareInvoiceId', 'ownerId', 'dueAt'], capability, { facilityId: item.facility_id, region: requireFacilityScope(db, auth.user, item.facility_id).region, accountId: item.account_id, resource: item.resource }, (ctx) => {
           assertExpectedVersion(db.prepare('SELECT * FROM cases WHERE id=?').get(item.id), body.expectedVersion);
           if (!(caseActions[item.status] || []).includes(body.action)) throw conflictError('action', `action ${body.action} is invalid from ${item.status}`);
           let status = item.status;
@@ -937,6 +1073,19 @@ export function createApiHandler({ db, productRoot }) {
                     .get(evidence.parent_id, item.invoice_id)))) {
               throw validationError('evidenceIds', 'evidence is outside the case and account');
             }
+          }
+          if (body.action === 'assign') {
+            if (!body.ownerId) throw validationError('ownerId', 'required');
+            const owner = db.prepare('SELECT * FROM users WHERE id=?').get(body.ownerId);
+            if (!owner || owner.region !== auth.user.region || !hasCapability(db, owner.id, 'case.manage', caseScope(db, item))) {
+              throw validationError('ownerId', 'owner lacks case authority for this scope');
+            }
+            if (body.dueAt) requireIsoInstant(body.dueAt, 'dueAt');
+            db.prepare('UPDATE cases SET owner_id=?, due_at=?, version=version+1, updated_at=? WHERE id=?')
+              .run(body.ownerId, body.dueAt || null, nowIso(), item.id);
+            snapshotCase(db, item.id, ctx.at, ctx.seq, evidenceIds, gates);
+            ctx.emit({ type: 'case.assigned', entityId: item.id, entityVersion: item.version + 1, actorId: auth.user.id, grant: capability, scope: { facilityId: item.facility_id, accountId: item.account_id }, payload: { ownerId: body.ownerId, dueAt: body.dueAt || null, reason: body.reason || null } });
+            return { entityId: item.id, version: item.version + 1, result: { state: status, ownerId: body.ownerId, dueAt: body.dueAt || null } };
           }
           if (body.action === 'triage') status = 'triage';
           if (body.action === 'request_evidence') status = 'evidence_requested';
@@ -1105,6 +1254,9 @@ export function createApiHandler({ db, productRoot }) {
           let state = liveWork.state;
           let verification = null;
           if (body.action === 'schedule') {
+            if (!['planned','acknowledged','scheduled'].includes(liveWork.state)) throw conflictError('state','completed work cannot be rescheduled');
+            if (db.prepare("SELECT 1 FROM sqlite_schema WHERE name='field_bookings'").get() &&
+                db.prepare('SELECT 1 FROM field_bookings WHERE work_id=?').get(w.id)) throw conflictError('trip','release the trip reservation before rescheduling');
             if (record?.protocol?.live) throw conflictError('state', 'work with a frozen measurement protocol cannot be rescheduled');
             if (!body.scheduledAt) throw validationError('scheduledAt', 'required');
             validateWorkBooking(db, { ...w, scheduledAt: body.scheduledAt, assigneeId: body.assigneeId || w.assignee_id, teamId: w.team_id, minutes: w.minutes, dueAt: w.due_at }, w.id);
@@ -1156,12 +1308,34 @@ export function createApiHandler({ db, productRoot }) {
         } : undefined) });
       }
 
+      if (parts[0] === 'work-options' && req.method === 'GET') {
+        requireCapability(db, auth.user, 'work.create', { region: auth.user.region });
+        const types = db.prepare("SELECT id,key,label,definition_json FROM config_versions WHERE kind='work' AND state='published' ORDER BY CASE key WHEN 'repair' THEN 0 ELSE 1 END, key").all()
+          .map((row) => ({ id: row.id, key: row.key, label: row.label, skills: parseJson(row.definition_json, {}).skills || [] }));
+        const assignees = db.prepare(`SELECT DISTINCT u.id,u.login,u.name,u.role FROM users u JOIN grants g ON g.user_id=u.id
+          WHERE u.region=? AND g.revoked_at IS NULL AND g.capability IN ('work.acknowledge','work.complete') ORDER BY CASE u.role WHEN 'operations' THEN 0 WHEN 'employee' THEN 1 ELSE 2 END, u.name`).all(auth.user.region);
+        const teams = db.prepare(`SELECT DISTINCT w.team_id AS id FROM work w JOIN facilities f ON f.id=w.facility_id WHERE f.region=? ORDER BY w.team_id`).all(auth.user.region).map((row) => row.id);
+        const now = new Date(getMeta(db, 'demoClock', nowIso()));
+        const isoAfter = (hours) => new Date(now.getTime() + hours * 3600e3).toISOString();
+        const repair = types.find((type) => type.key === 'repair') || types[0] || null;
+        const defaults = {
+          typeVersionId: repair?.id || null,
+          assigneeId: assignees[0]?.id || null,
+          teamId: teams[0] || null,
+          scheduledAt: isoAfter(24),
+          dueAt: isoAfter(48),
+          minutes: 120,
+          skill: repair?.skills?.[0] || 'general',
+        };
+        return jsonResponse(res, 200, { data: { types, assignees, teams, defaults, generatedAt: now.toISOString() } });
+      }
+
       if (parts[0] === 'workload' && req.method === 'GET') {
         requireCapability(db, auth.user, 'workload.read', { region: auth.user.region });
-        const rows = db.prepare(`SELECT team_id, skill, state, due_at, minutes FROM work WHERE state NOT IN ('verified','cancelled')`).all();
-        const teams = {};
+        const rows = db.prepare(`SELECT w.team_id,w.skill,w.state,w.due_at,w.minutes FROM work w JOIN facilities f ON f.id=w.facility_id WHERE f.region=? AND w.state NOT IN ('verified','cancelled')`).all(auth.user.region);
+        const teams = Object.create(null);
         for (const row of rows) {
-          teams[row.team_id] ||= { teamId: row.team_id, plannedMinutes: 0, overdue: 0, skills: {} };
+          teams[row.team_id] ||= { teamId: row.team_id, plannedMinutes: 0, overdue: 0, skills: Object.create(null) };
           teams[row.team_id].plannedMinutes += row.minutes;
           if (row.due_at < getMeta(db, 'demoClock', nowIso())) teams[row.team_id].overdue += 1;
           teams[row.team_id].skills[row.skill] = (teams[row.team_id].skills[row.skill] || 0) + row.minutes;
@@ -1189,7 +1363,7 @@ export function createApiHandler({ db, productRoot }) {
           const score = rec?.eligibility === 'propose_physical' && booking?.minutes > 0 ? rec.netK * 60 / booking.minutes : null;
           return { caseId: c.id, facilityId: c.facility_id, deltaK: details ? c.delta_k : null,
             payer: details ? c.payer : null, status: c.status, canOpen: mayReadCase(db, auth.user, c),
-            score, mandatory: false, nextCheckCostK: details ? 1200 : null };
+            score, mandatory: false, nextCheckCostK: null };
         }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.caseId.localeCompare(b.caseId));
         const mandatory = work.filter((w) => w.mandatory_reason).map((w) =>
           ({ workId: w.id, caseId: w.case_id, facilityId: w.facility_id, dueAt: w.due_at, mandatory: true, reason: w.mandatory_reason }));
@@ -1362,6 +1536,7 @@ export function createApiHandler({ db, productRoot }) {
       }
 
       if (parts[0] === 'demo' && parts[1] === 'clock' && req.method === 'POST') {
+        if (getMeta(db,'runtimeMode') === 'operational') throw notFoundError('demo clock unavailable');
         const body = await readBody(req);
         return jsonResponse(res, 200, { data: await command(req, auth, 'demo/clock', body, ['now'], 'demo.clock', { region: auth.user.region }, (ctx) => {
           const version = Number(getMeta(db, 'demoClockVersion', '0'));

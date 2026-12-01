@@ -1,0 +1,13 @@
+import { chromium } from 'playwright-core';
+const browser=await chromium.launch({executablePath:'/Applications/Chromium.app/Contents/MacOS/Chromium',headless:true});
+const page=await (await browser.newContext({viewport:{width:1440,height:960},locale:'ru-RU'})).newPage();
+page.on('response',r=>{if(r.url().includes('/api/')&&r.status()>=400)console.log('ERR',r.status(),r.url())});
+await page.goto('http://127.0.0.1:7302/re/',{waitUntil:'domcontentloaded'});
+await page.locator('input').nth(0).fill('manager-n');await page.locator('input[type=password]').fill('balans-demo-7302');await page.getByRole('button',{name:'Войти в рабочее место'}).click();
+await page.waitForSelector('.watts-modal');await page.screenshot({path:'evidence/reconstruction/01-brief.png'});
+await page.getByRole('button',{name:'Начать'}).click();await page.waitForSelector('.builder-welcome');await page.screenshot({path:'evidence/reconstruction/01-report-welcome.png'});
+await page.getByText('Сравни начисления по объектам').click();
+await page.waitForSelector('.report-table tbody tr',{timeout:10000});await page.waitForTimeout(500);await page.screenshot({path:'evidence/reconstruction/01-report-built.png'});
+await page.locator('.chat-input textarea').fill('Добавь разницу и график, оставь только первые 10 строк');await page.locator('.chat-input button').click();
+await page.waitForSelector('.report-chart',{timeout:10000});await page.waitForTimeout(400);await page.screenshot({path:'evidence/reconstruction/01-report-refined.png'});
+console.log('done');await browser.close();

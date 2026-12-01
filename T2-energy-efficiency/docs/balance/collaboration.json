@@ -1,0 +1,174 @@
+{
+  "base": "/api/balance/collaboration/",
+  "transport": "POST JSON. Internal operations use session cookie and X-CSRF-Token; mutations also require operationId and expectedVersion. external-* operations are token-only (user=null): no session, no CSRF, no refresh(); the 43-character base64url token is the credential, stored only as a SHA-256 hash and never written to audit, idempotency or receipts in plaintext.",
+  "scope_model": "A participant invitation binds one case, optional work, kind (contractor|landlord|payer|other), ops subset of [view,submit], optional settlement flag with payer post|landlord, and an expiry (default 336h, max 2160h). Work-scoped invitations see only that work's rows, links and their own submissions; financial fields (deltaK, buckets, settlement package) are exposed only with settlement scope or landlord/payer kind. External timeline events redact actorId and payload internals.",
+  "operations": {
+    "index": {
+      "grant": "any of case.manage, case.refer, triage.read, explain.read scoped to the case facility/account/resource; rows outside grant scope are filtered out",
+      "request": {
+        "status": "optional case status filter",
+        "facilityId": "optional",
+        "resource": "optional",
+        "payer": "post|landlord|unknown",
+        "limit": "1..200 default 50",
+        "cursor": "opaque base64url bound to user+filters+revision"
+      },
+      "result": "items[] with case fields plus collaboration counts {activeParticipants,pendingSubmissions,links,latestDecision,workStates}, canManage, filters, revision, nextCursor"
+    },
+    "room": {
+      "grant": "case read capability at case scope",
+      "request": {
+        "caseId": "case id"
+      },
+      "result": "case snapshot with comparison, work rows (state + independent verification state), participants, submissions with review verdicts, links, staged decisions, last 10 reconciliations, reviews, counts, allowedActions, safe timeline"
+    },
+    "invite": {
+      "grant": "case.manage at case scope",
+      "request": {
+        "caseId": "id",
+        "kind": "contractor|landlord|payer|other",
+        "label": "display name <=160",
+        "workId": "optional linked work in same facility",
+        "scope": "{ops:[view,submit], workId, settlement:bool, payer:post|landlord}",
+        "ttlHours": "1..2160 default 336",
+        "expectedVersion": "case version"
+      },
+      "result": "participantId, tokenId, token (returned once), scope, expiresAt; invite with workId also creates an assigned contractor link",
+      "errors": "409 stale case version or duplicate link; 422 invalid kind/scope/workId"
+    },
+    "revoke": {
+      "grant": "case.manage at the participant's case scope",
+      "request": {
+        "participantId": "id",
+        "reason": "<=500",
+        "expectedVersion": "participant version"
+      },
+      "result": "{participantId,status:'revoked'}; subsequent external calls return 410 invitation_revoked"
+    },
+    "link-work": {
+      "grant": "case.manage at case scope",
+      "request": {
+        "caseId": "id",
+        "workId": "work in same facility",
+        "participantId": "optional active participant of this case",
+        "role": "contractor|observer (default contractor with participant, observer without)",
+        "expectedVersion": "case version"
+      },
+      "result": "linkId with status 'assigned'; creates accountable intervention assignment"
+    },
+    "review-submission": {
+      "grant": "case.manage at case scope",
+      "request": {
+        "evidenceId": "external submission evidence id",
+        "verdict": "accept|reject",
+        "note": "optional <=1000"
+      },
+      "result": "reviewId; accept marks the evidence row reviewed_by the internal reviewer"
+    },
+    "decide-link": {
+      "grant": "case.manage at case scope",
+      "request": {
+        "linkId": "id",
+        "verdict": "accept|reject",
+        "note": "optional",
+        "expectedVersion": "link version"
+      },
+      "result": "link status accepted|rejected with decidedBy/decidedAt"
+    },
+    "reopen": {
+      "grant": "case.manage at case scope",
+      "request": {
+        "caseId": "id",
+        "reason": "<=1000",
+        "expectedVersion": "case version"
+      },
+      "result": "case returns to triage with disposition cleared, new case revision snapshot, case.transitioned + collab.case.reopened events; only closed|abandoned cases"
+    },
+    "decision-prepare": {
+      "grant": "finance.propose and accounts.read on the invoice line and payer. The line must belong to the approved case and the reviewed entitlement instrument must be supplied.",
+      "request": {
+        "caseId": "id",
+        "invoiceLineId": "existing line",
+        "payer": "post|landlord",
+        "amountK": "integer kopecks",
+        "evidenceIds": "[]",
+        "reason": "required",
+        "reversesEntryId": "optional entry to reverse",
+        "expectedVersion": "case version"
+      },
+      "result": "decisionId + adjustmentId in state proposed; the adjustment is created by the existing finance authority"
+    },
+    "decision-approve": {
+      "grant": "finance.approve at the adjustment's finance scope",
+      "request": {
+        "decisionId": "id",
+        "evidenceIds": "[]",
+        "reason": "optional",
+        "expectedVersion": "case version"
+      },
+      "result": "decision approved via existing approveAdjustment; approvalId returned"
+    },
+    "decision-post": {
+      "grant": "finance.post at the adjustment's finance scope",
+      "request": {
+        "decisionId": "id",
+        "approvalId": "from approve",
+        "settlementEvidenceId": "approved settlement evidence",
+        "documentLineKey": "optional",
+        "expectedVersion": "case version"
+      },
+      "result": "Posts once through the original adjustment workflow, advances the linked case to posted and returns entryId and amountK."
+    },
+    "decision-dispute": {
+      "grant": "finance.approve at the adjustment's finance scope",
+      "request": {
+        "decisionId": "id",
+        "reason": "required <=1000",
+        "evidenceIds": "[]",
+        "expectedVersion": "case version"
+      },
+      "result": "decision + adjustment move to disputed via existing adjustmentAction"
+    },
+    "decision-resume": {
+      "grant": "finance.approve at the adjustment's finance scope",
+      "request": "same as decision-dispute",
+      "result": "disputed decision returns to proposed"
+    },
+    "reconcile": {
+      "grant": "case.manage or triage.read at case scope",
+      "request": {
+        "caseId": "id"
+      },
+      "result": "persisted reconciliation {reconciliationId,state:consistent|discrepancies,buckets,deltaK,payerEntries grouped by payer,adjustments,work verification,participants,pendingSubmissions,discrepancies[]} computed from real invoice replay, entries, adjustments and verification state"
+    },
+    "external-view": {
+      "grant": "none; token-only, user=null",
+      "request": {
+        "token": "43-char base64url",
+        "operationId": "idempotency key"
+      },
+      "result": "scoped case room: participant, case (financial fields only when entitled), filtered work with verification state, own-scope submissions with review status, links, attention state, redacted timeline, allowedActions; settlement package only with settlement+payer scope"
+    },
+    "external-submit": {
+      "grant": "none; token-only, user=null, requires submit op in scope",
+      "request": {
+        "token": "43-char base64url",
+        "operationId": "required",
+        "kind": "completion_photo|act|report|document|site_photo|other",
+        "fileName": "name",
+        "mime": "mime",
+        "base64": "file bytes",
+        "note": "optional <=1000",
+        "workId": "optional, must equal scope.workId when scoped and be linked to the case"
+      },
+      "result": "submissionId + evidenceId pending internal review; submission stores evidence digest, never the token"
+    }
+  },
+  "errors": {
+    "404": "unknown operation, case, participant, work, submission, decision or malformed/unknown token",
+    "403": "missing grant, operation outside invitation scope, submission outside invitation work scope",
+    "409": "stale expectedVersion, already revoked/reviewed/decided, duplicate link, idempotency fingerprint conflict",
+    "410": "invitation_revoked or invitation_expired on external operations",
+    "422": "invalid kind, scope, verdict, workId or evidence payload"
+  }
+}

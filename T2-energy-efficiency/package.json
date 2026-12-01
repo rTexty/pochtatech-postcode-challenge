@@ -9,6 +9,21 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test",
-    "reset": "node scripts/reset.js"
+    "reset": "node scripts/reset.js",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run typecheck && npm run build && npm test"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "playwright-core": "^1.56.1",
+    "typescript": "^5.6.3",
+    "vite": "^6.4.6"
   }
 }

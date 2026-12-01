@@ -1,0 +1,2225 @@
+{
+  "stream": "planning",
+  "version": 2,
+  "coverage": [
+    "KF-T2-03",
+    "KF-T2-04",
+    "DC-T2-02",
+    "engineering stream C"
+  ],
+  "summary": "Executable tariff and contractual scenarios, constraint-aware investment portfolio, measurement-frequency ladder, staged funding programs, written agreements, frozen work verification, region-scoped realized-effect calibration and independently approved tranche release over real scoped persistent proposals.",
+  "contract": {
+    "module": "src/balance/planning.js",
+    "modules": [
+      "src/balance/planning.js — stream entry: run() dispatch, migrate() export, PLANNING_CAPABILITIES, PLANNING_OPERATIONS.",
+      "src/balance/planning-schema.js — additive, idempotent planning_* tables, column upgrades, legacy rho and verification rebuilds.",
+      "src/balance/planning-context.js — scoped reads: proposal view with rho, region grants, invoice money read, duplicate and assignment sets, rho aggregates.",
+      "src/balance/planning-proposals.js — proposal create/update/freeze/list and input validation.",
+      "src/balance/planning-programs.js — programme create/update/list/get, pinned financials and wave partitions.",
+      "src/balance/planning-assurance.js — matched estimates, frozen work verification binding, written agreements and conditional release.",
+      "src/balance/planning-scenarios.js — portfolio comparison, tariff replay, measurement ladder, MPI cliff and winter sensitivity.",
+      "src/balance/planning-core.js — pure constrained-selection and measurement-ladder arithmetic with no database access."
+    ],
+    "exports": [
+      "migrate(db)",
+      "run({db,user,operation,body,command,refresh,signal})",
+      "PLANNING_OPERATIONS",
+      "PLANNING_CAPABILITIES"
+    ],
+    "route": "POST /api/balance/planning/{operation}",
+    "response": "The stream returns the data payload for read operations and the command receipt {operationId, entityId, version, result, eventIds} for mutations. The lead's balance router wraps it as {data: payload} with the existing error envelope.",
+    "command": "run() calls command(allowedKeys, authorizeUser, worker). The router binds request, session and body, validates the mutation envelope (operationId, expectedVersion, allowed keys), CSRF and same origin, then executes commandTx(db, {operationId, fingerprint, actorId, authorize() { authorizeUser(liveUser); }}, worker). authorizeUser runs inside the write transaction and must re-check every scope, including idempotent replay.",
+    "readVsMutation": "Read operations open a read transaction and never write. Mutations require operationId and expectedVersion (0 for creates). The shared balance router rechecks the session and CSRF header before run for every balance POST, including read operations. program-get and programs expose saved programs, pinned wave amounts, proposals, agreements, verifications and releases to the frontend.",
+    "integerMoney": "All monetary fields are integer kopecks. No float is stored or summed as money. Coefficients (rho, percentages) are decimal strings.",
+    "migration": "migrate(db) creates only planning_* tables and indexes with CREATE TABLE IF NOT EXISTS; it is additive and idempotent."
+  },
+  "capabilities": [
+    {
+      "name": "planning.read",
+      "purpose": "Scenarios, portfolio, proposals list, tariff, ladder, MPI.",
+      "scope": "{region} or {region,facilityId,accountId,resource}"
+    },
+    {
+      "name": "planning.write",
+      "purpose": "Proposal create/update/freeze, program create, matched verification.",
+      "scope": "{region,facilityId,accountId,resource}"
+    },
+    {
+      "name": "planning.approve",
+      "purpose": "Independent conditional-tranche release.",
+      "scope": "{region,facilityId,accountId,resource}"
+    }
+  ],
+  "seedGrantsRequired": [
+    {
+      "userId": "u-regional-n",
+      "grants": [
+        "planning.read {region:north}",
+        "planning.write {region:north}"
+      ]
+    },
+    {
+      "userId": "u-manager-n",
+      "grants": [
+        "planning.read {region:north}",
+        "planning.write {region:north}"
+      ]
+    },
+    {
+      "userId": "u-ops-n",
+      "grants": [
+        "planning.read {region:north}",
+        "planning.write {region:north}"
+      ]
+    },
+    {
+      "userId": "u-checker-n",
+      "grants": [
+        "planning.read {region:north}",
+        "planning.approve {region:north}"
+      ]
+    },
+    {
+      "userId": "u-poster-n",
+      "grants": [
+        "planning.read {region:north}",
+        "planning.approve {region:north}"
+      ]
+    }
+  ],
+  "tables": [
+    "planning_proposals: versioned scoped intervention proposals (capex, baseline annual cost, promised effect, crew minutes, mandatory flag, verification protocol, state, evidence).",
+    "planning_programs: staged funding program with budget, teams, holdback percent, horizon and an immutable pinned_json snapshot of financial terms and wave amounts.",
+    "planning_waves: explicit wave partition of proposals with pinned capex/base/holdback, released amount and state.",
+    "planning_agreements: scoped written agreement per proposal with reviewed signed evidence, immutable approved amount, pinned holdback percent/holdback/base amounts, draft/approved state and approval version.",
+    "planning_verifications: self-reported estimate or bound work-verification record with basis, state, effect interval, materiality, MDE, frozen work/verification links, release eligibility and realized annual kopecks.",
+    "planning_releases: independently approved conditional-tranche release bound to an approved agreement version and a frozen confirmed work verification; one per proposal.",
+    "planning_rho: realized-over-promised coefficient registry keyed by region, measure and contractor with samples, confirmed/failed counts and exact promised/realized kopecks."
+  ],
+  "invariants": [
+    "Mandatory safety/verification proposals are reserved before discretionary work and are never silently dropped; if they do not fit, the portfolio is reported infeasible with explicit deficits.",
+    "Budget and crew minutes are hard constraints; every selected portfolio has integer capexK, expectedAnnualK, expectedNetK and teamMinutes equal to the sum of its selected proposals.",
+    "Proposals sharing facility, account and measure are duplicate interventions; only the strongest is funded and the others are deferred with reason duplicate_active_proposal.",
+    "A proposal assigned to any staged program or already released is not re-funded by a later portfolio or program; program-create rejects duplicate assignment.",
+    "Self-reported measurement pairs are estimates only. They never update rho, never set release eligibility and can never release funds.",
+    "A consequential release requires an approved scoped written agreement with signed evidence reviewed by the independent agreement approver, a bound actual frozen confirmed work verification with independently reviewed meter evidence, and independent release approval. The frozen verification is replayed by the verifier that produced it - the legacy work protocol or the measurement instrument protocol - so a stored confirmation releases nothing unless the same evidence reproduces it.",
+    "A release cannot exceed the agreed holdback, the approved agreement amount, the immutable proposal funded value or the pinned wave holdback. At most one release exists per proposal.",
+    "Agreement amounts are immutable after creation. Program financial terms and wave amounts are pinned at creation; program-update may change only title and lifecycle state and detects any tampered pinned amount.",
+    "rho is keyed by region, measure and contractor. A proposal never uses another region's contractor history; no regional history means rho=1 with source no_history.",
+    "rho aggregates promised and realized kopecks exactly with exactMoneySum, records confirmed and failed interventions, may be negative after failed interventions, and is clamped to [-2,2] for expectation use.",
+    "Scenarios, tariff replays and portfolios never write invoices, entries, work, tariffs, proposals, programs or agreements.",
+    "No weather, legal tariff, contractual entitlement or contractor payment authority is inferred. Caller-supplied rates and assumptions are labelled as such."
+  ],
+  "operations": [
+    {
+      "name": "portfolio",
+      "kind": "read",
+      "grants": [
+        "planning.read"
+      ],
+      "description": "Selects a feasible investment and maintenance portfolio from real persistent proposals for the region under a budget and crew-capacity constraint.",
+      "input": [
+        {
+          "name": "region",
+          "type": "string",
+          "required": true,
+          "description": "Region scope; defaults to the user region when omitted."
+        },
+        {
+          "name": "budgetK",
+          "type": "integer kopecks",
+          "required": true,
+          "description": "Hard capital budget."
+        },
+        {
+          "name": "teams",
+          "type": "integer",
+          "required": true,
+          "description": "Available engineering teams."
+        },
+        {
+          "name": "teamHoursPerMonth",
+          "type": "integer",
+          "required": false,
+          "default": 160,
+          "description": "Crew hours per team for the planning period."
+        },
+        {
+          "name": "horizonYears",
+          "type": "integer",
+          "required": false,
+          "default": 3,
+          "description": "Undiscounted benefit horizon."
+        },
+        {
+          "name": "includeDrafts",
+          "type": "boolean",
+          "required": false,
+          "default": true,
+          "description": "Include draft proposals; false restricts to approved."
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": false,
+          "description": "Optional resource filter."
+        },
+        {
+          "name": "facilityIds",
+          "type": "string[]",
+          "required": false,
+          "description": "Optional facility filter."
+        }
+      ],
+      "output": [
+        {
+          "name": "feasible",
+          "type": "boolean",
+          "description": "False when mandatory proposals cannot fit the budget or capacity."
+        },
+        {
+          "name": "selected",
+          "type": "object[]",
+          "description": "Proposals with capexK, engineeringAnnualK, rho, expectedAnnualK, expectedNetK, teamMinutes, mandatory, verification protocol and state."
+        },
+        {
+          "name": "deferred",
+          "type": "object[]",
+          "description": "Full saved proposal views with reason: duplicate_active_proposal, nonpositive_net_benefit, budget_exhausted, capacity_exhausted, swapped_out, mandatory_not_funded, already_committed or already_released."
+        },
+        {
+          "name": "totals",
+          "type": "object",
+          "description": "Integer capexK, expectedAnnualK, expectedNetK, teamMinutes, count and conservedReserveK (frozen proposals)."
+        },
+        {
+          "name": "constraints",
+          "type": "object",
+          "description": "budgetK, capacityMinutes, used and remaining amounts."
+        },
+        {
+          "name": "deficits",
+          "type": "object",
+          "description": "Mandatory budget/capacity deficits when infeasible."
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "description": "mandatory_reservation_then_greedy_ratio_with_swaps."
+        },
+        {
+          "name": "assumptions",
+          "type": "string[]",
+          "description": "Explicit planning assumptions."
+        },
+        {
+          "name": "sourceRefs",
+          "type": "object[]",
+          "description": "Selected and frozen proposal references."
+        }
+      ],
+      "example": {
+        "request": {
+          "region": "north",
+          "budgetK": 20000000,
+          "teams": 1,
+          "teamHoursPerMonth": 4,
+          "horizonYears": 3
+        },
+        "response": {
+          "feasible": true,
+          "selected": [
+            {
+              "proposalId": "pp-...",
+              "measure": "meter-verification",
+              "capexK": 2560000,
+              "expectedAnnualK": 120000,
+              "expectedNetK": -2200000,
+              "teamMinutes": 60,
+              "mandatory": true
+            },
+            {
+              "proposalId": "pp-...",
+              "measure": "leak-repair",
+              "capexK": 450000,
+              "expectedAnnualK": 1200000,
+              "expectedNetK": 3150000,
+              "teamMinutes": 120,
+              "mandatory": false
+            }
+          ],
+          "deferred": [
+            {
+              "proposalId": "pp-...",
+              "reason": "budget_exhausted"
+            }
+          ],
+          "totals": {
+            "capexK": 3010000,
+            "expectedAnnualK": 1320000,
+            "expectedNetK": 950000,
+            "teamMinutes": 180,
+            "count": 2,
+            "conservedReserveK": 0
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 403,
+          "code": "forbidden",
+          "reason": "missing planning.read grant"
+        },
+        {
+          "status": 422,
+          "code": "validation_failed",
+          "reason": "invalid budgetK, teams or horizon"
+        }
+      ]
+    },
+    {
+      "name": "tariff",
+      "kind": "read",
+      "grants": [
+        "planning.read",
+        "accounts.read for post and landlord"
+      ],
+      "description": "Replays published dated tariff and rights versions, compares an alternative tariff at unchanged metered quantities, splits price from physical effect, and optionally prices night/capacity menus, ARBP boundary corrections and payer allocation.",
+      "input": [
+        {
+          "name": "accountId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "invoiceId",
+          "type": "string",
+          "required": false,
+          "description": "Specific invoice; otherwise the latest matching invoice."
+        },
+        {
+          "name": "periodFrom",
+          "type": "string YYYY-MM-DD",
+          "required": false
+        },
+        {
+          "name": "periodTo",
+          "type": "string YYYY-MM-DD",
+          "required": false
+        },
+        {
+          "name": "alternativeId",
+          "type": "string",
+          "required": false,
+          "description": "Published tariff terms version to force."
+        },
+        {
+          "name": "nightShare",
+          "type": "decimal string",
+          "required": false,
+          "description": "Requires flatRate, dayRate and nightRate."
+        },
+        {
+          "name": "flatRate",
+          "type": "decimal string",
+          "required": false
+        },
+        {
+          "name": "dayRate",
+          "type": "decimal string",
+          "required": false
+        },
+        {
+          "name": "nightRate",
+          "type": "decimal string",
+          "required": false
+        },
+        {
+          "name": "capacityRate",
+          "type": "decimal string",
+          "required": false,
+          "description": "Requires energySpread, billedKw and annualKwh."
+        },
+        {
+          "name": "energySpread",
+          "type": "decimal string",
+          "required": false
+        },
+        {
+          "name": "billedKw",
+          "type": "decimal string",
+          "required": false
+        },
+        {
+          "name": "annualKwh",
+          "type": "decimal string",
+          "required": false
+        },
+        {
+          "name": "boundary",
+          "type": "object",
+          "required": false,
+          "description": "{appliedRateK, contractRateK, quantity, vatRatePercent?, priorCorrectionsK?} for an ARBP before/after-CTP correction."
+        }
+      ],
+      "output": [
+        {
+          "name": "current",
+          "type": "object",
+          "description": "Billed and replayed kopecks, reproduction state, holds, payer allocation and source references."
+        },
+        {
+          "name": "alternative",
+          "type": "object|null",
+          "description": "Forced tariff replay and allocation."
+        },
+        {
+          "name": "comparison",
+          "type": "object|null",
+          "description": "comparable, priceK, physicalK=0, switchCostK, netAfterSwitchCostK and an explicit price-only note."
+        },
+        {
+          "name": "eligibilityGates",
+          "type": "object[]",
+          "description": "Signed entitlement gate with reviewed evidence, notice date, usage match and net economic test."
+        },
+        {
+          "name": "rights",
+          "type": "object|null",
+          "description": "Dated payer shares and canSwitch/canAdjust/canPost flags."
+        },
+        {
+          "name": "night",
+          "type": "object|null",
+          "description": "Zoned-rate comparison, break-even night share and verdict."
+        },
+        {
+          "name": "capacity",
+          "type": "object|null",
+          "description": "Annual-hours threshold and capacity-tariff verdict."
+        },
+        {
+          "name": "boundary",
+          "type": "object|null",
+          "description": "baseK, vatK, correctionK and overpayment/underpayment direction."
+        }
+      ],
+      "example": {
+        "request": {
+          "accountId": "OCT-1",
+          "alternativeId": "tv-OCT-1-tariff-alt"
+        },
+        "response": {
+          "current": {
+            "billedK": 57000,
+            "replayedK": 52000
+          },
+          "alternative": {
+            "replayedK": 41400
+          },
+          "comparison": {
+            "comparable": true,
+            "priceK": 10600,
+            "physicalK": 0,
+            "netAfterSwitchCostK": 10600
+          },
+          "eligibilityGates": [
+            {
+              "code": "signed_entitlement",
+              "allowed": true
+            }
+          ]
+        }
+      },
+      "errors": [
+        {
+          "status": 404,
+          "code": "not_found",
+          "reason": "unknown account, invoice, alternative tariff or missing money-read grant"
+        },
+        {
+          "status": 422,
+          "code": "validation_failed",
+          "reason": "incomplete night or capacity parameters, invalid boundary rates"
+        }
+      ]
+    },
+    {
+      "name": "ladder",
+      "kind": "read",
+      "grants": [
+        "authenticated session"
+      ],
+      "description": "Computes the minimum detectable effect ladder for monthly, weekly and daily observation frequencies using the two-sample normal approximation with optional autocorrelation adjustment.",
+      "input": [
+        {
+          "name": "effectPercent",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "cvPercent",
+          "type": "number",
+          "required": false,
+          "default": 8
+        },
+        {
+          "name": "baselineMonths",
+          "type": "number",
+          "required": false,
+          "default": 12
+        },
+        {
+          "name": "postMonths",
+          "type": "number",
+          "required": false,
+          "default": 12
+        },
+        {
+          "name": "alphaPercent",
+          "type": "number",
+          "required": false,
+          "default": 5,
+          "description": "1, 5 or 10."
+        },
+        {
+          "name": "powerPercent",
+          "type": "number",
+          "required": false,
+          "default": 80,
+          "description": "80 or 90."
+        },
+        {
+          "name": "autocorrelation",
+          "type": "number",
+          "required": false,
+          "default": 0,
+          "description": "Residual autocorrelation in [0,0.9]."
+        },
+        {
+          "name": "frequencies",
+          "type": "string[]",
+          "required": false,
+          "default": [
+            "monthly",
+            "weekly",
+            "daily"
+          ]
+        }
+      ],
+      "output": [
+        {
+          "name": "rows",
+          "type": "object[]",
+          "description": "frequency, baselineSamples, postSamples, mdsPercent, detectable and headroomPercent."
+        },
+        {
+          "name": "requiredPairsForEffect",
+          "type": "integer",
+          "description": "Equal-size pair count for the target effect, adjusted for autocorrelation."
+        },
+        {
+          "name": "recommendedFrequency",
+          "type": "string|null",
+          "description": "Lowest-frequency detectable option."
+        },
+        {
+          "name": "method",
+          "type": "string"
+        },
+        {
+          "name": "limitation",
+          "type": "string"
+        }
+      ],
+      "example": {
+        "request": {
+          "effectPercent": 6.5
+        },
+        "response": {
+          "rows": [
+            {
+              "frequency": "monthly",
+              "mdsPercent": 9.15,
+              "detectable": false
+            },
+            {
+              "frequency": "weekly",
+              "mdsPercent": 4.4,
+              "detectable": true
+            }
+          ],
+          "recommendedFrequency": "weekly"
+        }
+      },
+      "errors": [
+        {
+          "status": 422,
+          "code": "validation_failed",
+          "reason": "nonpositive effect, unsupported alpha/power or frequency"
+        }
+      ]
+    },
+    {
+      "name": "mpi",
+      "kind": "read",
+      "grants": [
+        "planning.read"
+      ],
+      "description": "Lists scoped meters with verification due dates and, only when a penalty-per-day assumption is supplied, prices the verification cliff.",
+      "input": [
+        {
+          "name": "region",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asOf",
+          "type": "string YYYY-MM-DD",
+          "required": false,
+          "description": "Defaults to the fixed demo clock date."
+        },
+        {
+          "name": "penaltyPerDayK",
+          "type": "integer kopecks",
+          "required": false
+        },
+        {
+          "name": "dueSoonDays",
+          "type": "integer",
+          "required": false,
+          "default": 45
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 200
+        }
+      ],
+      "output": [
+        {
+          "name": "items",
+          "type": "object[]",
+          "description": "meterId, facilityId, accountId, resource, verificationDue, daysToDue, overdueDays, state (ok/due_soon/overdue), cliffK."
+        },
+        {
+          "name": "totals",
+          "type": "object",
+          "description": "overdue, dueSoon and knownCliffK."
+        },
+        {
+          "name": "assumption",
+          "type": "string"
+        }
+      ],
+      "example": {
+        "request": {
+          "region": "north",
+          "asOf": "2027-01-20",
+          "penaltyPerDayK": 10000
+        },
+        "response": {
+          "items": [
+            {
+              "meterId": "m-14-water",
+              "daysToDue": -5,
+              "overdueDays": 5,
+              "state": "overdue",
+              "cliffK": 50000
+            }
+          ]
+        }
+      },
+      "errors": [
+        {
+          "status": 403,
+          "code": "forbidden",
+          "reason": "missing planning.read grant"
+        },
+        {
+          "status": 422,
+          "code": "validation_failed",
+          "reason": "invalid asOf or penalty"
+        }
+      ]
+    },
+    {
+      "name": "scenario",
+      "kind": "read",
+      "grants": [
+        "planning.read"
+      ],
+      "description": "Read-only DC-T2-02 decision lab composition: portfolio plus optional tariff replay, measurement ladder and linear winter heat sensitivity on the latest observed network facts.",
+      "input": [
+        {
+          "name": "region",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "budgetK",
+          "type": "integer kopecks",
+          "required": true
+        },
+        {
+          "name": "teams",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "teamHoursPerMonth",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "horizonYears",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "includeDrafts",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "facilityIds",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "tariff",
+          "type": "object",
+          "required": false,
+          "description": "Same body as the tariff operation."
+        },
+        {
+          "name": "winter",
+          "type": "object",
+          "required": false,
+          "description": "{deltaPercent, contractLimitK?} linear heat sensitivity."
+        },
+        {
+          "name": "measurement",
+          "type": "object",
+          "required": false,
+          "description": "Same body as the ladder operation."
+        }
+      ],
+      "output": [
+        {
+          "name": "portfolio",
+          "type": "object",
+          "description": "Portfolio result."
+        },
+        {
+          "name": "tariff",
+          "type": "object|null"
+        },
+        {
+          "name": "ladder",
+          "type": "object|null"
+        },
+        {
+          "name": "winter",
+          "type": "object|null",
+          "description": "heatBaselineK, stressedHeatK, deltaK, contractLimitK, withinLimit and the linear-sensitivity assumption."
+        },
+        {
+          "name": "isolation",
+          "type": "string",
+          "description": "Explicit statement that no authoritative row was written."
+        }
+      ],
+      "example": {
+        "request": {
+          "region": "north",
+          "budgetK": 20000000,
+          "teams": 2,
+          "winter": {
+            "deltaPercent": "-15",
+            "contractLimitK": 800000
+          }
+        },
+        "response": {
+          "winter": {
+            "heatBaselineK": 700000,
+            "stressedHeatK": 595000,
+            "deltaK": -105000,
+            "withinLimit": true
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 403,
+          "code": "forbidden",
+          "reason": "missing planning.read grant"
+        },
+        {
+          "status": 422,
+          "code": "validation_failed",
+          "reason": "invalid nested scenario parameters"
+        }
+      ]
+    },
+    {
+      "name": "proposals",
+      "kind": "read",
+      "grants": [
+        "planning.read"
+      ],
+      "description": "Lists scoped persistent proposals with derived engineering and expected annual effects.",
+      "input": [
+        {
+          "name": "region",
+          "type": "string",
+          "required": false,
+          "description": "Defaults to the user region."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "required": false,
+          "description": "draft, approved, frozen or closed."
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 100
+        }
+      ],
+      "output": [
+        {
+          "name": "items",
+          "type": "object[]",
+          "description": "Proposal views with capexK, baselineAnnualK, promisedEffectPercent, engineeringAnnualK, rho, expectedAnnualK, expectedNetK, state and evidenceIds."
+        },
+        {
+          "name": "total",
+          "type": "integer"
+        }
+      ],
+      "example": {
+        "request": {
+          "region": "north",
+          "state": "approved"
+        },
+        "response": {
+          "items": [],
+          "total": 0
+        }
+      },
+      "errors": [
+        {
+          "status": 403,
+          "code": "forbidden",
+          "reason": "missing planning.read grant"
+        }
+      ]
+    },
+    {
+      "name": "proposal-create",
+      "kind": "mutation",
+      "grants": [
+        "planning.write"
+      ],
+      "description": "Persists a scoped intervention proposal.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true,
+          "description": "0 for create."
+        },
+        {
+          "name": "region",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "facilityId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "accountId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": false,
+          "description": "Defaults to the account resource."
+        },
+        {
+          "name": "measure",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "contractor",
+          "type": "string",
+          "required": false,
+          "default": "unassigned"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "capexK",
+          "type": "integer kopecks",
+          "required": true
+        },
+        {
+          "name": "baselineAnnualK",
+          "type": "integer kopecks",
+          "required": true
+        },
+        {
+          "name": "promisedEffectPercent",
+          "type": "decimal string",
+          "required": true,
+          "description": "(0,100]."
+        },
+        {
+          "name": "teamMinutes",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "mandatory",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "requiredSkill",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verificationPairs",
+          "type": "integer",
+          "required": false,
+          "default": 12
+        },
+        {
+          "name": "materialityPercent",
+          "type": "decimal string",
+          "required": false,
+          "default": "8"
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "required": false,
+          "default": "draft",
+          "description": "draft or approved."
+        },
+        {
+          "name": "evidenceIds",
+          "type": "string[]",
+          "required": false
+        }
+      ],
+      "output": "Command receipt with result = proposal view.",
+      "example": {
+        "request": {
+          "operationId": "op-1",
+          "expectedVersion": 0,
+          "region": "north",
+          "facilityId": "N-A",
+          "accountId": "ACC-A-W",
+          "measure": "leak-repair",
+          "contractor": "aqua",
+          "capexK": 450000,
+          "baselineAnnualK": 12000000,
+          "promisedEffectPercent": "10",
+          "teamMinutes": 120,
+          "state": "approved"
+        },
+        "response": {
+          "operationId": "op-1",
+          "entityId": "pp-...",
+          "version": 1,
+          "result": {
+            "proposalId": "pp-...",
+            "capexK": 450000,
+            "expectedAnnualK": 1200000,
+            "expectedNetK": 3150000
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 403,
+          "code": "forbidden",
+          "reason": "missing planning.write grant"
+        },
+        {
+          "status": 404,
+          "code": "not_found",
+          "reason": "unknown facility or account"
+        },
+        {
+          "status": 409,
+          "code": "idempotency_conflict",
+          "reason": "operationId reused with a different payload"
+        },
+        {
+          "status": 422,
+          "code": "validation_failed",
+          "reason": "non-integer money, effect outside (0,100], account outside facility"
+        }
+      ]
+    },
+    {
+      "name": "proposal-update",
+      "kind": "mutation",
+      "grants": [
+        "planning.write"
+      ],
+      "description": "Versioned update of a draft proposal and draft-to-approved transition; economics of any non-draft proposal are immutable.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "proposalId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "capexK",
+          "type": "integer kopecks",
+          "required": false
+        },
+        {
+          "name": "baselineAnnualK",
+          "type": "integer kopecks",
+          "required": false
+        },
+        {
+          "name": "promisedEffectPercent",
+          "type": "decimal string",
+          "required": false
+        },
+        {
+          "name": "teamMinutes",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "mandatory",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "contractor",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "requiredSkill",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "verificationPairs",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "materialityPercent",
+          "type": "decimal string",
+          "required": false
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "required": false,
+          "description": "draft, approved or closed per transition rules."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "evidenceIds",
+          "type": "string[]",
+          "required": false
+        }
+      ],
+      "output": "Command receipt with the updated proposal view and incremented version.",
+      "example": {
+        "request": {
+          "operationId": "op-2",
+          "expectedVersion": 1,
+          "proposalId": "pp-...",
+          "capexK": 500000,
+          "state": "approved",
+          "reason": "procurement quote"
+        },
+        "response": {
+          "operationId": "op-2",
+          "entityId": "pp-...",
+          "version": 2,
+          "result": {
+            "version": 2,
+            "capexK": 500000,
+            "state": "approved"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 403,
+          "code": "forbidden",
+          "reason": "missing planning.write grant"
+        },
+        {
+          "status": 409,
+          "code": "conflict",
+          "reason": "stale expectedVersion or immutable approved economics"
+        }
+      ]
+    },
+    {
+      "name": "proposal-freeze",
+      "kind": "mutation",
+      "grants": [
+        "planning.write"
+      ],
+      "description": "Freezes a capital request into a conserved reserve after an operational measure resolves the issue. Freezing is a recommendation; consequential money movement is not performed here.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "proposalId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evidenceIds",
+          "type": "string[]",
+          "required": false
+        }
+      ],
+      "output": "Command receipt with {proposalId, state:'frozen', version, conservedReserveK, reason}.",
+      "example": {
+        "request": {
+          "operationId": "op-3",
+          "expectedVersion": 1,
+          "proposalId": "pp-...",
+          "reason": "cheap repair restored baseline"
+        },
+        "response": {
+          "result": {
+            "state": "frozen",
+            "conservedReserveK": 18500000
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 409,
+          "code": "already_frozen",
+          "reason": "proposal already frozen"
+        },
+        {
+          "status": 409,
+          "code": "conflict",
+          "reason": "closed proposal or stale version"
+        }
+      ]
+    },
+    {
+      "name": "program-create",
+      "kind": "mutation",
+      "grants": [
+        "planning.write"
+      ],
+      "description": "Creates a staged funding program that partitions approved proposals into waves, with per-proposal base and conditional holdback tranches and per-wave crew-capacity validation.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true,
+          "description": "0 for create."
+        },
+        {
+          "name": "region",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "budgetK",
+          "type": "integer kopecks",
+          "required": true
+        },
+        {
+          "name": "teams",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "teamHoursPerMonth",
+          "type": "integer",
+          "required": false,
+          "default": 160
+        },
+        {
+          "name": "holdbackPercent",
+          "type": "decimal string",
+          "required": false,
+          "default": "30",
+          "description": "Conditional holdback share in (0,100]."
+        },
+        {
+          "name": "horizonYears",
+          "type": "integer",
+          "required": false,
+          "default": 3
+        },
+        {
+          "name": "proposalIds",
+          "type": "string[]",
+          "required": true,
+          "description": "Approved proposals in the region."
+        },
+        {
+          "name": "waves",
+          "type": "string[][]",
+          "required": false,
+          "description": "Explicit partition; otherwise waveCount balanced by climate band and area."
+        },
+        {
+          "name": "waveCount",
+          "type": "integer",
+          "required": false,
+          "default": 3
+        }
+      ],
+      "output": "Command receipt with the program view: waves, capexK, baseK, holdbackK, releasedK and totals.",
+      "example": {
+        "request": {
+          "operationId": "op-4",
+          "expectedVersion": 0,
+          "region": "north",
+          "title": "Evidence committee",
+          "budgetK": 25000000,
+          "teams": 2,
+          "holdbackPercent": "30",
+          "proposalIds": [
+            "pp-a",
+            "pp-b"
+          ],
+          "waves": [
+            [
+              "pp-a"
+            ],
+            [
+              "pp-b"
+            ]
+          ]
+        },
+        "response": {
+          "result": {
+            "programId": "pg-...",
+            "waves": [
+              {
+                "wave": 1,
+                "capexK": 450000,
+                "holdbackK": 135000,
+                "baseK": 315000
+              }
+            ],
+            "totals": {
+              "holdbackK": 5685000
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 422,
+          "code": "validation_failed",
+          "reason": "unapproved proposal, budget shortfall, duplicate ids, wave partition or capacity violation"
+        }
+      ]
+    },
+    {
+      "name": "program-verify",
+      "kind": "mutation",
+      "grants": [
+        "planning.write"
+      ],
+      "description": "Records a self-reported paired-observation estimate for a proposal. It is informational only: it never updates rho, never changes wave state and never makes a tranche releasable.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true,
+          "description": "0 for the verification record."
+        },
+        {
+          "name": "programId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "proposalId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pairs",
+          "type": "object[]",
+          "required": true,
+          "description": "Matched observations: {month, effectPercent, baseline?}. At least 12 independent pairs are required for a confirmed verdict."
+        },
+        {
+          "name": "materialityPercent",
+          "type": "number",
+          "required": false,
+          "description": "Defaults to the proposal materiality."
+        },
+        {
+          "name": "confounded",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "serviceCurtailed",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "dependent",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "evidenceIds",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "output": [
+        {
+          "name": "basis",
+          "type": "string",
+          "description": "Always self_reported_estimate."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "Statistical verdict of the estimate (confirmed, insufficient or effect_size_not_confirmed)."
+        },
+        {
+          "name": "estimateEffectPercent",
+          "type": "number|null",
+          "description": "Estimated reduction percent; not a verified outcome."
+        },
+        {
+          "name": "estimateAnnualK",
+          "type": "integer|null",
+          "description": "Estimated annual kopecks; not booked and not used for release."
+        },
+        {
+          "name": "rho",
+          "type": "null",
+          "description": "Estimates never update rho."
+        },
+        {
+          "name": "releaseEligible",
+          "type": "boolean",
+          "description": "Always false."
+        },
+        {
+          "name": "waveState",
+          "type": "string",
+          "description": "Unchanged by an estimate."
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "description": "Explains that an actual frozen work verification is required for release."
+        }
+      ],
+      "example": {
+        "request": {
+          "operationId": "op-5",
+          "expectedVersion": 0,
+          "programId": "pg-...",
+          "proposalId": "pp-a",
+          "pairs": [
+            {
+              "month": "2026-01",
+              "effectPercent": -16,
+              "baseline": 100
+            }
+          ],
+          "materialityPercent": 8
+        },
+        "response": {
+          "result": {
+            "basis": "self_reported_estimate",
+            "state": "confirmed",
+            "releaseEligible": false,
+            "rho": null
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 422,
+          "code": "validation_failed",
+          "reason": "invalid pairs or materiality"
+        }
+      ]
+    },
+    {
+      "name": "program-release",
+      "kind": "mutation",
+      "grants": [
+        "planning.approve"
+      ],
+      "description": "Releases the conditional holdback for a proposal after an approved scoped written agreement and an actual frozen confirmed work verification are bound. Enforces amount bounds and independent approval.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true,
+          "description": "0 for the release record."
+        },
+        {
+          "name": "programId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "agreementVersion",
+          "type": "integer",
+          "required": false,
+          "description": "Optional approved agreement version the approver saw; a mismatch is rejected."
+        },
+        {
+          "name": "proposalId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evidenceIds",
+          "type": "string[]",
+          "required": false
+        }
+      ],
+      "output": [
+        {
+          "name": "amountK",
+          "type": "integer kopecks",
+          "description": "Agreed holdback, bounded by approved amount, funded value and wave holdback."
+        },
+        {
+          "name": "agreementId",
+          "type": "string"
+        },
+        {
+          "name": "agreementVersion",
+          "type": "integer"
+        },
+        {
+          "name": "workId",
+          "type": "string"
+        },
+        {
+          "name": "workVerificationId",
+          "type": "string"
+        },
+        {
+          "name": "evidenceId",
+          "type": "string",
+          "description": "Independently reviewed meter evidence behind the frozen verification."
+        },
+        {
+          "name": "approverId",
+          "type": "string"
+        },
+        {
+          "name": "verifierId",
+          "type": "string"
+        },
+        {
+          "name": "binderId",
+          "type": "string",
+          "description": "User who bound the frozen work verification."
+        },
+        {
+          "name": "waveReleasedK",
+          "type": "integer kopecks"
+        },
+        {
+          "name": "waveHoldbackK",
+          "type": "integer kopecks"
+        },
+        {
+          "name": "waveState",
+          "type": "string"
+        }
+      ],
+      "example": {
+        "request": {
+          "operationId": "op-6",
+          "expectedVersion": 0,
+          "programId": "pg-...",
+          "proposalId": "pp-a",
+          "reason": "independent checker approved contract and frozen evidence"
+        },
+        "response": {
+          "result": {
+            "amountK": 135000,
+            "agreementId": "pa-...",
+            "agreementVersion": 2,
+            "workId": "work-...",
+            "workVerificationId": "ver-...",
+            "approverId": "u-checker-n",
+            "waveState": "released"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 403,
+          "code": "independent_approval_required",
+          "reason": "approver is a creator, verifier or evidence reviewer"
+        },
+        {
+          "status": 403,
+          "code": "forbidden",
+          "reason": "missing planning.approve grant"
+        },
+        {
+          "status": 409,
+          "code": "verification_mismatch",
+          "reason": "bound frozen work verification no longer reproduces from its evidence"
+        },
+        {
+          "status": 409,
+          "code": "work_verification_required",
+          "reason": "work has no frozen verification protocol"
+        },
+        {
+          "status": 409,
+          "code": "verification_required",
+          "reason": "no bound work verification"
+        },
+        {
+          "status": 409,
+          "code": "verification_not_bound",
+          "reason": "only a self-reported estimate exists"
+        },
+        {
+          "status": 409,
+          "code": "verification_not_confirmed",
+          "reason": "bound work verification is not confirmed"
+        },
+        {
+          "status": 409,
+          "code": "agreement_required",
+          "reason": "no written agreement"
+        },
+        {
+          "status": 409,
+          "code": "agreement_not_approved",
+          "reason": "agreement is not approved for this program"
+        },
+        {
+          "status": 409,
+          "code": "agreement_scope_mismatch",
+          "reason": "agreement scope differs from the proposal"
+        },
+        {
+          "status": 409,
+          "code": "release_exceeds_agreement",
+          "reason": "release exceeds the approved amount"
+        },
+        {
+          "status": 409,
+          "code": "release_exceeds_funded_value",
+          "reason": "release exceeds the immutable funded value"
+        },
+        {
+          "status": 409,
+          "code": "release_exceeds_wave_holdback",
+          "reason": "release exceeds the pinned wave holdback"
+        },
+        {
+          "status": 409,
+          "code": "already_released",
+          "reason": "conditional tranche already released"
+        },
+        {
+          "status": 409,
+          "code": "agreement_version_mismatch",
+          "reason": "agreement version changed"
+        },
+        {
+          "status": 409,
+          "code": "program_not_active",
+          "reason": "program is held or closed"
+        }
+      ]
+    },
+    {
+      "name": "program-bind-verification",
+      "kind": "mutation",
+      "grants": [
+        "planning.write"
+      ],
+      "description": "Binds an actual frozen confirmed work verification to a proposal after recomputing the frozen protocol from reviewed meter evidence. Updates the region-scoped rho registry and release eligibility; does not move money.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true,
+          "description": "0 for the binding record."
+        },
+        {
+          "name": "programId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "proposalId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "workId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "output": [
+        {
+          "name": "verificationId",
+          "type": "string"
+        },
+        {
+          "name": "basis",
+          "type": "string",
+          "description": "work_verification."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "confirmed or effect_size_not_confirmed; insufficient work evidence is rejected."
+        },
+        {
+          "name": "workId",
+          "type": "string"
+        },
+        {
+          "name": "workVerificationId",
+          "type": "string"
+        },
+        {
+          "name": "evidenceId",
+          "type": "string"
+        },
+        {
+          "name": "treatedMeterId",
+          "type": "string"
+        },
+        {
+          "name": "controlMeterId",
+          "type": "string"
+        },
+        {
+          "name": "realizedEffectPercent",
+          "type": "number|null",
+          "description": "Signed realized reduction; negative means consumption increased."
+        },
+        {
+          "name": "realizedAnnualK",
+          "type": "integer",
+          "description": "Exact realized annual kopecks; may be negative."
+        },
+        {
+          "name": "rho",
+          "type": "string",
+          "description": "Region/measure/contractor coefficient after exact aggregation."
+        },
+        {
+          "name": "rhoSamples",
+          "type": "integer"
+        },
+        {
+          "name": "rhoConfirmed",
+          "type": "integer"
+        },
+        {
+          "name": "rhoFailed",
+          "type": "integer"
+        },
+        {
+          "name": "waveState",
+          "type": "string"
+        },
+        {
+          "name": "releaseEligible",
+          "type": "boolean",
+          "description": "True only for a confirmed frozen work verification."
+        }
+      ],
+      "example": {
+        "request": {
+          "operationId": "op-7",
+          "expectedVersion": 0,
+          "programId": "pg-...",
+          "proposalId": "pp-a",
+          "workId": "work-..."
+        },
+        "response": {
+          "result": {
+            "basis": "work_verification",
+            "state": "confirmed",
+            "realizedAnnualK": 1320000,
+            "rho": "1.1000",
+            "rhoFailed": 0,
+            "releaseEligible": true
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 409,
+          "code": "work_not_verified",
+          "reason": "work is not in verified state"
+        },
+        {
+          "status": 409,
+          "code": "work_verification_required",
+          "reason": "no frozen verification protocol"
+        },
+        {
+          "status": 409,
+          "code": "verification_mismatch",
+          "reason": "stored verification does not match recomputed frozen evidence"
+        },
+        {
+          "status": 409,
+          "code": "evidence_not_reviewed",
+          "reason": "meter evidence was not independently reviewed"
+        },
+        {
+          "status": 409,
+          "code": "meter_evidence_required",
+          "reason": "treated/control meter evidence is missing or outside the proposal scope"
+        },
+        {
+          "status": 409,
+          "code": "work_verification_insufficient",
+          "reason": "actual measured effect is insufficient"
+        },
+        {
+          "status": 409,
+          "code": "already_bound",
+          "reason": "proposal already has a bound work verification"
+        }
+      ]
+    },
+    {
+      "name": "agreement-create",
+      "kind": "mutation",
+      "grants": [
+        "planning.write"
+      ],
+      "description": "Creates a scoped written agreement draft for a proposal with signed scoped evidence, an immutable approved amount and pinned holdback/base amounts. The independent approver records the evidence review at approval.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true,
+          "description": "0 for create."
+        },
+        {
+          "name": "programId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "proposalId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "approvedAmountK",
+          "type": "integer kopecks",
+          "required": true,
+          "description": "Must not exceed the proposal funded value."
+        },
+        {
+          "name": "holdbackPercent",
+          "type": "decimal string",
+          "required": true,
+          "description": "(0,100]; resulting holdback must not exceed the pinned wave holdback."
+        },
+        {
+          "name": "evidenceId",
+          "type": "string",
+          "required": true,
+          "description": "Signed evidence of kind agreement or contract, attached to the proposal account or facility and scoped to the proposal. Review may be recorded by the independent approver if not already present."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "output": "Command receipt with the agreement view: approvedAmountK, holdbackPercent, holdbackK, baseK, evidenceId, state draft and version.",
+      "example": {
+        "request": {
+          "operationId": "op-8",
+          "expectedVersion": 0,
+          "programId": "pg-...",
+          "proposalId": "pp-a",
+          "approvedAmountK": 450000,
+          "holdbackPercent": "30",
+          "evidenceId": "ev-agreement-1"
+        },
+        "response": {
+          "result": {
+            "agreementId": "pa-...",
+            "state": "draft",
+            "approvedAmountK": 450000,
+            "holdbackK": 135000,
+            "baseK": 315000,
+            "version": 1
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 422,
+          "code": "validation_failed",
+          "reason": "unreviewed, unsigned, wrong-kind or out-of-scope evidence; amount exceeds funded value; holdback exceeds wave holdback"
+        },
+        {
+          "status": 409,
+          "code": "agreement_exists",
+          "reason": "an agreement already exists for this proposal"
+        }
+      ]
+    },
+    {
+      "name": "agreement-approve",
+      "kind": "mutation",
+      "grants": [
+        "planning.approve"
+      ],
+      "description": "Approves a draft written agreement, records the approver's evidence review, revalidates amount bounds, enforces independence from the proposal and agreement creators and increments the agreement version.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "agreementId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "evidenceIds",
+          "type": "string[]",
+          "required": false
+        }
+      ],
+      "output": "Command receipt with the approved agreement view and incremented version.",
+      "example": {
+        "request": {
+          "operationId": "op-9",
+          "expectedVersion": 1,
+          "agreementId": "pa-..."
+        },
+        "response": {
+          "result": {
+            "state": "approved",
+            "version": 2,
+            "approvedBy": "u-checker-n"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 403,
+          "code": "independent_approval_required",
+          "reason": "approver is a proposal or agreement creator"
+        },
+        {
+          "status": 409,
+          "code": "agreement_not_draft",
+          "reason": "agreement is not a draft"
+        },
+        {
+          "status": 409,
+          "code": "conflict",
+          "reason": "stale expectedVersion or agreement exceeds funded value"
+        }
+      ]
+    },
+    {
+      "name": "program-update",
+      "kind": "mutation",
+      "grants": [
+        "planning.write"
+      ],
+      "description": "Updates only a program's title and lifecycle state. Financial terms and wave amounts are pinned at creation and any change is rejected; tampering with pinned rows is detected.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "programId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "required": false,
+          "description": "planned, active, held or closed with valid transitions."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "output": "Command receipt with the updated program view; wave and agreement amounts are unchanged.",
+      "example": {
+        "request": {
+          "operationId": "op-10",
+          "expectedVersion": 1,
+          "programId": "pg-...",
+          "title": "Renamed program",
+          "state": "active"
+        },
+        "response": {
+          "result": {
+            "version": 2,
+            "state": "active",
+            "waves": [
+              {
+                "holdbackK": 135000
+              }
+            ]
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "code": "malformed_input",
+          "reason": "financial fields are not accepted"
+        },
+        {
+          "status": 409,
+          "code": "pinned_financials_changed",
+          "reason": "stored pinned amounts were altered"
+        },
+        {
+          "status": 422,
+          "code": "validation_failed",
+          "reason": "invalid state transition"
+        }
+      ]
+    },
+    {
+      "name": "programs",
+      "kind": "read",
+      "grants": [
+        "planning.read {region}"
+      ],
+      "description": "Lists saved programs for the region so the frontend can retrieve them after reload.",
+      "input": [
+        {
+          "name": "region",
+          "type": "string",
+          "required": false,
+          "description": "Defaults to the user region."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50
+        }
+      ],
+      "output": [
+        {
+          "name": "items",
+          "type": "object[]",
+          "description": "Program views with waves, totals and pinned financials."
+        },
+        {
+          "name": "total",
+          "type": "integer"
+        }
+      ],
+      "example": {
+        "request": {
+          "region": "north"
+        },
+        "response": {
+          "items": [
+            {
+              "programId": "pg-...",
+              "state": "active",
+              "waves": [
+                {
+                  "holdbackK": 135000
+                }
+              ]
+            }
+          ],
+          "total": 1
+        }
+      },
+      "errors": [
+        {
+          "status": 403,
+          "code": "forbidden",
+          "reason": "missing regional planning.read grant"
+        }
+      ]
+    },
+    {
+      "name": "program-get",
+      "kind": "read",
+      "grants": [
+        "planning.read {region}"
+      ],
+      "description": "Returns a saved program with its pinned financials, waves, proposals, agreements, verifications and releases for frontend retrieval.",
+      "input": [
+        {
+          "name": "programId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "output": [
+        {
+          "name": "pinned",
+          "type": "object",
+          "description": "Immutable financial terms and wave amounts captured at creation."
+        },
+        {
+          "name": "waves",
+          "type": "object[]"
+        },
+        {
+          "name": "proposals",
+          "type": "object[]",
+          "description": "Saved proposal views for the program waves."
+        },
+        {
+          "name": "agreements",
+          "type": "object[]",
+          "description": "Saved written agreements."
+        },
+        {
+          "name": "verifications",
+          "type": "object[]",
+          "description": "Estimates and bound work verifications with basis and release eligibility."
+        },
+        {
+          "name": "releases",
+          "type": "object[]",
+          "description": "Approved tranche releases with agreement and work verification links."
+        }
+      ],
+      "example": {
+        "request": {
+          "programId": "pg-..."
+        },
+        "response": {
+          "programId": "pg-...",
+          "pinned": {
+            "waves": [
+              {
+                "holdbackK": 135000
+              }
+            ]
+          },
+          "proposals": [
+            {
+              "proposalId": "pp-..."
+            }
+          ],
+          "agreements": [
+            {
+              "state": "approved"
+            }
+          ],
+          "releases": [
+            {
+              "amountK": 135000
+            }
+          ]
+        }
+      },
+      "errors": [
+        {
+          "status": 404,
+          "code": "not_found",
+          "reason": "unknown program"
+        },
+        {
+          "status": 403,
+          "code": "forbidden",
+          "reason": "missing regional planning.read grant"
+        }
+      ]
+    }
+  ],
+  "integrationNotes": [
+    "Verified against src/balance/router.js and src/api.js: balanceOperation lazily calls planning.migrate(db) inside a savepoint, passes command(allowed, authorizeUser, worker) with authorizeUser invoked under the write lock, and wraps the payload as {data}. The stream also migrates additive columns and rebuilds a legacy non-regional planning_rho as planning_rho_legacy.",
+    "Lead must add the planning.read/write/approve grants listed in seedGrantsRequired to the baseline seed or a migration; without them every planning operation fails closed with 403.",
+    "The router's command(allowedKeys, authorizeUser, worker) must validate CSRF and same origin, require operationId and expectedVersion, and re-check authorizeUser under the write lock for replay.",
+    "Read operations return their payload directly; mutations return the command receipt. The router wraps either in {data: ...}.",
+    "Do not create a second table named planning_* outside this module; the stream owns these tables.",
+    "scripts/planning-example.mjs is a runnable HTTP fixture: it boots the server on a fresh synthetic database, bootstraps the grants above, then drives offer, programme, self-reported estimate, contract upload and approval, a real measurement-module work verification, binding and independent release over POST /api/balance/planning/{operation}, /api/evidence and /api/work. test/planning-http.test.js runs the same wave through ./scripts/planning-example.mjs against its own test app.",
+    "The release gate replays measurement-instrument protocols through src/measurement.js (measurementRecord, verifyMeasurement, measurementNow) exactly as src/api.js does; legacy work protocols keep using src/verification.js. Both must reproduce their frozen state before a tranche is released."
+  ],
+  "limitations": [
+    "Portfolio selection is a deterministic heuristic (greedy ratio with one-for-one swaps), not a proof of global optimality. It reports this explicitly.",
+    "Net benefit is undiscounted over horizonYears; no inflation, financing cost or tax model is invented.",
+    "rho is a four-decimal aggregate of actual work-verified outcomes keyed by region, measure and contractor, clamped to [-2,2]. Failed interventions contribute zero or negative realized kopecks and increment the failed count; it is not a Bayesian posterior.",
+    "Self-reported pairs are estimates only. Only an actual frozen confirmed work verification with independently reviewed treated/control meter evidence can make a tranche releasable.",
+    "One written agreement and one conditional release are allowed per proposal. Agreement amounts are immutable; a changed commercial deal requires a new proposal/program.",
+    "Program financial terms are pinned at creation; program-update can change only title and lifecycle state. Direct database tampering is detected but not repaired.",
+    "Winter sensitivity is a linear scenario on the latest observed heat payable, not a weather-normalized physical model.",
+    "No legal tariff, ARBP boundary, entitlement or contractor payment authority is inferred. Caller-supplied rates and assumptions are labelled.",
+    "Scenario execution is isolated from invoices, ledger entries, work orders and tariff publication; adopting a recommendation requires separate authorized workflows.",
+    "Overlap between different measures on the same account is not inferred; duplicate suppression keys on facility, account and measure.",
+    "Production seed grants for planning.read/planning.write/planning.approve are owned by the lead; the HTTP integration test inserts explicit grants against the real router.",
+    "Programs created before the pinned snapshot existed have no pinned financials and must be re-created before program-update; migration deliberately does not retroactively bless current amounts."
+  ],
+  "seedGrantsNote": "The lead's baseline now includes these grants. A release approver must differ from the proposal/program/agreement creators, the work verifier and the reviewed-evidence reviewer; the agreement approver may also approve the release when those independence conditions hold."
+}

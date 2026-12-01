@@ -6,7 +6,7 @@ import { getMeta, setMeta } from './db.js';
 import { makePasswordRecord } from './auth.js';
 import { FIXED_NOW, sha256 } from './util.js';
 
-export const SEED_VERSION = 't2-balance-seed-2026-11-27.2';
+export const SEED_VERSION = 't2-balance-seed-2026-11-27.4';
 const COMPATIBLE_LEGACY_SEED_VERSIONS = new Set(['t2-balance-seed-2026-11-27.1']);
 
 function recognizedLegacyFixture(db) {
@@ -76,16 +76,16 @@ export function seedIfNeeded(db, productRoot, { scale = 38000 } = {}) {
     const users = [
       ['u-employee-n', 'employee-n', 'Иван Соколов', 'employee'],
       ['u-employee-s', 'employee-s', 'Мария Югова', 'employee'],
-      ['u-manager-n', 'manager-n', 'Ольга Северная', 'manager'],
-      ['u-ops-n', 'ops-n', 'Павел Инженеров', 'operations'],
-      ['u-regional-n', 'regional-n', 'Наталья Регионова', 'regional'],
-      ['u-hr-n', 'hr-n', 'Елена Кадрова', 'hr'],
-      ['u-maker-n', 'maker-n', 'Антон Мейкер', 'finance'],
-      ['u-checker-n', 'checker-n', 'Вера Проверяющая', 'finance'],
-      ['u-poster-n', 'poster-n', 'Игорь Постер', 'finance'],
-      ['u-poster2-n', 'poster2-n', 'Софья Постер', 'finance'],
-      ['u-it-n', 'it-n', 'Роман Итогин', 'administrator'],
-      ['u-security-n', 'security-n', 'Дарья Безопасная', 'security'],
+      ['u-manager-n', 'manager-n', 'Ольга Крылова', 'manager'],
+      ['u-ops-n', 'ops-n', 'Павел Ершов', 'operations'],
+      ['u-regional-n', 'regional-n', 'Наталья Вершинина', 'regional'],
+      ['u-hr-n', 'hr-n', 'Елена Миронова', 'hr'],
+      ['u-maker-n', 'maker-n', 'Антон Киселёв', 'finance'],
+      ['u-checker-n', 'checker-n', 'Вера Лебедева', 'finance'],
+      ['u-poster-n', 'poster-n', 'Игорь Самарин', 'finance'],
+      ['u-poster2-n', 'poster2-n', 'Софья Глебова', 'finance'],
+      ['u-it-n', 'it-n', 'Роман Ефимов', 'administrator'],
+      ['u-security-n', 'security-n', 'Дарья Волкова', 'security'],
     ];
     for (const [id, login, name, role] of users) {
       const pass = makePasswordRecord(login);
@@ -108,6 +108,8 @@ export function seedIfNeeded(db, productRoot, { scale = 38000 } = {}) {
     grant('u-employee-s', 'reading.submit', { facilityId: 'S-01' });
     grant('u-employee-s', 'evidence.write', { facilityId: 'S-01' });
     grant('u-manager-n', 'branch.read', { region: 'north' });
+    grant('u-manager-n', 'network.read', { region: 'north' });
+    grant('u-manager-n', 'meter.read', { region: 'north' });
     grant('u-manager-n', 'branch.create', { region: 'north' });
     grant('u-manager-n', 'branch.edit', { region: 'north' });
     grant('u-manager-n', 'visitors.write', { region: 'north' });
@@ -196,27 +198,28 @@ export function seedIfNeeded(db, productRoot, { scale = 38000 } = {}) {
 
     const insertEvidence = db.prepare(`INSERT INTO evidence(id,parent_kind,parent_id,kind,date,file_name,mime,bytes,digest,signer,document_ref,scope_json,claims_json,reviewed_by,reviewed_at,created_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
-    const evidence = (id, parentKind, parentId, kind, date, fileName, mime, bytes, scope, claims = [], signer = 'fixture signer', documentRef = null, reviewedBy = 'u-ops-n') => {
+    const evidence = (id, parentKind, parentId, kind, date, fileName, mime, bytes, scope, claims = [], signer = 'Алексей Громов', documentRef = null, reviewedBy = 'u-ops-n') => {
       insertEvidence.run(id, parentKind, parentId, kind, date, fileName, mime, bytes, sha256(bytes), signer, documentRef, JSON.stringify(scope), JSON.stringify(claims), reviewedBy, now, now);
     };
 
     const branchFile = assetPath(productRoot, 'branch.jpg');
-    const branchBytes = branchFile ? fs.readFileSync(branchFile) : Buffer.from('synthetic branch photo missing', 'utf8');
-    evidence('ev-branch-photo-n03', 'branch', 'N-03', 'photo', '2026-11-01', 'branch.jpg', 'image/jpeg', branchBytes, { region: 'north', facilityId: 'N-03' }, [], 'fixture photographer');
+    if (!branchFile) throw Error('Missing fixture photograph');
+    const branchBytes = fs.readFileSync(branchFile);
+    evidence('ev-branch-photo-n03', 'branch', 'N-03', 'photo', '2026-11-01', 'branch.jpg', 'image/jpeg', branchBytes, { region: 'north', facilityId: 'N-03' }, [], 'Павел Ершов');
 
-    facility('N-03', 'north', 'post-office', 2, 'ОПС Северное N-03', 200, 'ул. Лесная, 3, Северный район', 'ev-branch-photo-n03', '2', '2026-11-01');
-    insertFv.run('fv-N-03-1', 'N-03', 1, 'ОПС Северное N-03', 'Dfb', 'cv-branch-post-1', 'ул. Лесная, 3, Северный район', '100', 1, hoursWeekdays(), 'Europe/Moscow', JSON.stringify(['u-manager-n', 'u-employee-n']), 'ev-branch-photo-n03', '2026-01-01', '2026-11-01', 'published', 'initial area', 'u-manager-n', 'u-regional-n', '{}', now, seqSeed, null);
-    facility('N-05', 'north', 'post-office', 1, 'ОПС N-05', 80, 'ул. Полевая, 5, Северный район', null, '1');
-    facility('S-01', 'south', 'post-office', 1, 'ОПС Южное S-01', 120, 'ул. Южная, 1, Южный район', null, '1');
-    facility('N-FIN', 'north', 'post-office', 1, 'Финансовый fixture-узел', 150, 'учебный адрес, Северный район', null, '1');
-    facility('N-A', 'north', 'post-office', 1, 'ОПС А', 100, 'учебный адрес А', null, '1');
-    facility('N-B', 'north', 'post-office', 1, 'ОПС Б', 140, 'учебный адрес Б', null, '1');
-    facility('N-14', 'north', 'post-office', 1, 'ОПС 14', 95, 'учебный адрес 14', null, '1');
-    facility('N-TWIN', 'north', 'post-office', 1, 'ОПС Б — переменный пай', 140, 'учебный адрес Б-2', null, '1');
-    facility('N-H1', 'north', 'post-office', 1, 'ОПС Северное Тепло-1', 120, 'учебный адрес Тепло-1, Северный район', null, '1');
-    facility('N-H2', 'north', 'post-office', 1, 'ОПС Северное Тепло-2', 160, 'учебный адрес Тепло-2, Северный район', null, '1');
+    facility('N-03', 'north', 'post-office', 2, 'ОПС Архангельск 3', 200, 'ул. Воскресенская, 14, Архангельск', 'ev-branch-photo-n03', '2', '2026-11-01');
+    insertFv.run('fv-N-03-1', 'N-03', 1, 'ОПС Архангельск 3', 'Dfb', 'cv-branch-post-1', 'ул. Воскресенская, 14, Архангельск', '100', 1, hoursWeekdays(), 'Europe/Moscow', JSON.stringify(['u-manager-n', 'u-employee-n']), 'ev-branch-photo-n03', '2026-01-01', '2026-11-01', 'published', 'initial area', 'u-manager-n', 'u-regional-n', '{}', now, seqSeed, null);
+    facility('N-05', 'north', 'post-office', 1, 'ОПС Архангельск 5', 80, 'пр. Обводный канал, 118, Архангельск', null, '1');
+    facility('S-01', 'south', 'post-office', 1, 'ОПС Ростов-на-Дону 1', 120, 'пр. Буденновский, 21, Ростов-на-Дону', null, '1');
+    facility('N-FIN', 'north', 'post-office', 1, 'ОПС Архангельск 21', 150, 'ул. Карла Маркса, 6, Архангельск', null, '1');
+    facility('N-A', 'north', 'post-office', 1, 'ОПС Архангельск 8', 100, 'пр. Троицкий, 52, Архангельск', null, '1');
+    facility('N-B', 'north', 'post-office', 1, 'ОПС Архангельск 12', 140, 'ул. Поморская, 27, Архангельск', null, '1');
+    facility('N-14', 'north', 'post-office', 1, 'ОПС Архангельск 14', 95, 'ул. Урицкого, 44, Архангельск', null, '1');
+    facility('N-TWIN', 'north', 'post-office', 1, 'ОПС Архангельск 15', 140, 'наб. Северной Двины, 31, Архангельск', null, '1');
+    facility('N-H1', 'north', 'post-office', 1, 'ОПС Северодвинск 2', 120, 'ул. Ломоносова, 18, Северодвинск', null, '1');
+    facility('N-H2', 'north', 'post-office', 1, 'ОПС Новодвинск 4', 160, 'ул. Доватора, 9, Новодвинск', null, '1');
     for (const id of ['COH-A', 'COH-B', 'COH-C', 'COH-D']) {
-      facility(id, 'north', 'post-office', 1, `Когорта ${id}`, 100, `${id} address`, null, '1');
+      facility(id, 'north', 'post-office', 1, `ОПС Архангельск ${id.slice(-1)}2`, 100, `ул. Комсомольская, ${id.slice(-1)}2, Архангельск`, null, '1');
     }
 
     const insertVisitors = db.prepare('INSERT INTO visitors(id,facility_id,period_from,period_to,count,reason,evidence_json,version,actor_id,created_at,seq) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
@@ -269,13 +272,13 @@ export function seedIfNeeded(db, productRoot, { scale = 38000 } = {}) {
       vat: { mode: 'inclusive', rate: '0', taxableGroup: 'energy' },
       eligibility: null,
     });
-    evidence('ev-terms-generic', 'account', 'P1', 'terms', '2026-10-28', 'terms.pdf', 'application/pdf', pdfBytes('synthetic signed tariff terms'), { region: 'north', accounts: ['P1', 'P2', 'P3', 'P4', 'OCT-1', 'ACC-NH1-H', 'ACC-NH2-H'] }, [], 'supplier signatory');
+    evidence('ev-terms-generic', 'account', 'P1', 'terms', '2026-10-28', 'prilozhenie-tarify-2026.pdf', 'application/pdf', pdfBytes('synthetic signed tariff terms'), { region: 'north', accounts: ['P1', 'P2', 'P3', 'P4', 'OCT-1', 'ACC-NH1-H', 'ACC-NH2-H'] }, [], 'Марина Орлова');
     evidence('ev-terms-OCT-1', 'account', 'OCT-1', 'terms', '2026-09-20', 'oct-zones.pdf', 'application/pdf',
       pdfBytes('Synthetic signed October 60 kWh day and 40 kWh night comparison profile'),
       { region: 'north', accountId: 'OCT-1' }, [], 'u-regional-n');
     for (const account of ['P1', 'P2', 'P3', 'P4']) {
       evidence(`ev-terms-${account}`, 'account', account, 'terms', '2026-10-28', `${account}-terms.pdf`, 'application/pdf',
-        pdfBytes(`Synthetic signed account terms: ${account}`), { region: 'north', accountId: account }, [], 'supplier signatory');
+        pdfBytes(`Synthetic signed account terms: ${account}`), { region: 'north', accountId: account }, [], 'Марина Орлова');
     }
     for (const account of ['P1', 'P2', 'P3']) {
       insertTerms.run(`tv-${account}-tariff-1`, account, 'tariff', 1, '2026-11-01', '2026-11-15', JSON.stringify([`ev-terms-${account}`]), tariffTerms(525), 'dated amendment', 'published', 'u-maker-n', 'u-regional-n', now, seqSeed);
@@ -351,7 +354,7 @@ export function seedIfNeeded(db, productRoot, { scale = 38000 } = {}) {
       const to = '2027-01-01';
       evidence(evidenceId, 'account', accountId, 'terms', from, `${accountId}-reading-demo.pdf`, 'application/pdf',
         pdfBytes(`Synthetic N-03 ${resource} demo, ${register} register, ${rateK} kopecks per ${unit}, ${from} to ${to} local dates`),
-        { region: 'north', facilityId: 'N-03', accountId, resource }, [], 'fixture signer', evidenceId, 'u-regional-n');
+        { region: 'north', facilityId: 'N-03', accountId, resource }, [], 'Алексей Громов', evidenceId, 'u-regional-n');
       insertTerms.run(`tv-${accountId}-reading-demo`, accountId, 'tariff', 1, from, to, JSON.stringify([evidenceId]), JSON.stringify({
         synthetic: true, menuId: `n03-reading-${resource}`, category: resource, unit,
         energy: { accumulation: 'slice', registers: [{ register, tiers: [{ through: null, rateK }] }] },
@@ -417,7 +420,7 @@ export function seedIfNeeded(db, productRoot, { scale = 38000 } = {}) {
       const meterId = `m-${suffix}-heat`;
       const termsEvidence = `ev-${account}-heat-terms`;
       evidence(termsEvidence, 'account', account, 'terms', '2026-10-28', `${account}-heat-terms.pdf`, 'application/pdf',
-        pdfBytes(`Synthetic signed heat tariff and invoice basis for ${account}`), { region: 'north', facilityId, accountId: account, resource: 'heat' }, [], 'fixture heat supplier signatory');
+        pdfBytes(`Synthetic signed heat tariff and invoice basis for ${account}`), { region: 'north', facilityId, accountId: account, resource: 'heat' }, [], 'Марина Орлова');
       insertTerms.run(`tv-${account}-tariff-1`, account, 'tariff', 1, '2026-11-01', '2026-12-01', JSON.stringify([termsEvidence]), heatTariff(200000), 'dated synthetic heat tariff', 'published', 'u-maker-n', 'u-regional-n', now, seqSeed);
       insertTerms.run(`tv-${account}-rights-1`, account, 'rights', 1, '2026-11-01', '2026-12-01', JSON.stringify([termsEvidence]), JSON.stringify({
         boundary: 'meter', lease: 'variable', payers: [{ payer: 'post', share: '1', canAdjust: true, canPost: true, canSwitch: true, canRepair: true }],
@@ -427,7 +430,7 @@ export function seedIfNeeded(db, productRoot, { scale = 38000 } = {}) {
       reading(`rd-${suffix}-heat-end`, meterId, 'main', '2026-11-30T21:00:00.000Z', end, 'Gcal');
       const invoiceId = `inv-${account}-202611`;
       evidence(`ev-${account}-invoice`, 'account', account, 'invoice', '2026-12-01', `${account}-invoice.pdf`, 'application/pdf',
-        pdfBytes(`Synthetic heat invoice ${quantity} Gcal at 200000 kopecks per Gcal`), { region: 'north', facilityId, accountId: account, resource: 'heat' }, [], 'fixture heat supplier');
+        pdfBytes(`Synthetic heat invoice ${quantity} Gcal at 200000 kopecks per Gcal`), { region: 'north', facilityId, accountId: account, resource: 'heat' }, [], 'Марина Орлова');
       insertInvoice.run(invoiceId, account, '2026-11-01', '2026-12-01', `INV-${account}-202611`, `ev-${account}-invoice`, 'received', 1, now, seqSeed);
       insertLine.run(`il-${account}-heat`, invoiceId, '1', quantity, 'Gcal', amountK, JSON.stringify([{ meterId, register: 'main', fromReadingId: `rd-${suffix}-heat-start`, toReadingId: `rd-${suffix}-heat-end` }]), '[]', 'energy', now);
     }
@@ -460,15 +463,15 @@ export function seedIfNeeded(db, productRoot, { scale = 38000 } = {}) {
       ['ev-p3-credit-landlord', 'P3', 'il-P3-energy', 'landlord', 850, 'P3-CR-002'],
       ['ev-p3-debit-landlord', 'P3', 'il-P3-energy', 'landlord', -350, 'P3-REV-001'],
     ]) {
-      evidence(id, 'invoice_line', lineId, 'signed_instrument', '2026-12-01', `${doc}.pdf`, 'application/pdf', pdfBytes(`${doc} synthetic signed instrument`), { region: 'north', accountId: account, payer }, docClaims(account, lineId, payer, amountK, doc), 'authorized signatory', doc);
+      evidence(id, 'invoice_line', lineId, 'signed_instrument', '2026-12-01', `${doc}.pdf`, 'application/pdf', pdfBytes(`${doc} synthetic signed instrument`), { region: 'north', accountId: account, payer }, docClaims(account, lineId, payer, amountK, doc), 'Марина Орлова', doc);
     }
-    evidence('ev-oct-prior', 'invoice_line', 'il-OCT-1-energy', 'prior_correction', '2026-10-15', 'prior.pdf', 'application/pdf', pdfBytes('prior applied correction'), { region: 'north', accountId: 'OCT-1', payer: 'post' }, [{
+    evidence('ev-oct-prior', 'invoice_line', 'il-OCT-1-energy', 'prior_correction', '2026-10-15', 'correction-october-2026.pdf', 'application/pdf', pdfBytes('prior applied correction'), { region: 'north', accountId: 'OCT-1', payer: 'post' }, [{
       issuerId: 'supplier-n', documentNumber: 'OCT-PRIOR', documentVersion: '1', lineKey: 'prior-1', accountId: 'OCT-1',
       invoiceLineId: 'il-OCT-1-energy', periodFrom: '2026-10-01', periodTo: '2026-11-01', payer: 'post', quantity: '100', unit: 'kWh', amountK: -500,
-    }], 'supplier signatory');
-    evidence('ev-b-flow', 'case', 'case-b-water', 'flow_evidence', '2026-11-28', 'flow.pdf', 'application/pdf', pdfBytes('independent flow evidence'), { region: 'north', facilityId: 'N-B' }, [], 'independent inspector');
-    evidence('ev-b-lease', 'account', 'ACC-B-W', 'lease', '2026-10-20', 'lease.pdf', 'application/pdf', pdfBytes('signed landlord-only lease'), { region: 'north', facilityId: 'N-B', accountId: 'ACC-B-W' }, [], 'landlord signatory');
-    evidence('ev-twin-repair-plan', 'case', 'case-twin-water', 'counterfactual_plan', '2026-11-19', 'repair-plan.pdf', 'application/pdf',
+    }], 'Марина Орлова');
+    evidence('ev-b-flow', 'case', 'case-b-water', 'flow_evidence', '2026-11-28', 'akt-zamery-raskhoda-2811.pdf', 'application/pdf', pdfBytes('independent flow evidence'), { region: 'north', facilityId: 'N-B' }, [], 'Алексей Громов');
+    evidence('ev-b-lease', 'account', 'ACC-B-W', 'lease', '2026-10-20', 'dogovor-arendy-12-2026.pdf', 'application/pdf', pdfBytes('signed landlord-only lease'), { region: 'north', facilityId: 'N-B', accountId: 'ACC-B-W' }, [], 'Сергей Мельников');
+    evidence('ev-twin-repair-plan', 'case', 'case-twin-water', 'counterfactual_plan', '2026-11-19', 'plan-ustanenia-utechek-1911.pdf', 'application/pdf',
       pdfBytes('C04 synthetic variable payer plan: 130 to 100 m3 over November, incremental cost 140000 kopecks'),
       { region: 'north', facilityId: 'N-TWIN', accountId: 'ACC-TWIN-W' },
       [{ periodFrom: '2026-11-01', periodTo: '2026-12-01', unit: 'm3', counterfactualQuantity: '100', incrementalCostK: 140000,
@@ -542,7 +545,7 @@ export function seedIfNeeded(db, productRoot, { scale = 38000 } = {}) {
     const effects = [-16, -15, -14, -13, -12, -11, -11, -10, -9, -8, -7, -6];
     for (const [workId, materialityPercent] of [['work-repair-verified', 8], ['work-repair-near-boundary', 9]]) {
       const id = `ev-${workId}-s8`;
-      evidence(id, 'work', workId, 'verification_fixture', '2026-11-19', 's8.pdf', 'application/pdf',
+      evidence(id, 'work', workId, 'verification_fixture', '2026-11-19', 'protocol-poverki-1911.pdf', 'application/pdf',
         pdfBytes('S8 synthetic normalized matched observations; source Acceptance S8 and correction C05'),
         { region: 'north', facilityId: 'N-TWIN' }, [], 'u-manager-n');
       const protocol = { approvedAt: '2026-11-19', preFrom: '2025-12', preTo: '2026-12', postFrom: '2026-12', postTo: '2027-12',
@@ -619,4 +622,29 @@ export function seedIfNeeded(db, productRoot, { scale = 38000 } = {}) {
     try { db.exec('ROLLBACK'); } catch { /* ignore */ }
     throw err;
   }
+}
+
+// Extend existing training databases as well as fresh ones, without restoring revoked grants.
+export function extendDemo(db) {
+  if (!getMeta(db,'fixtureId')?.startsWith('T2-FIXTURE-') || getMeta(db,'balanceDemoRevision') === '1') return;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const ng = db.prepare(`INSERT OR IGNORE INTO grants(id,user_id,capability,scope_json,valid_from,created_at,seq)
+      SELECT ?,id,?,'{"region":"north"}','2026-01-01T00:00:00Z',?,1 FROM users WHERE id=?`);
+    for (const [actor,caps] of Object.entries({
+      'u-regional-n':['planning.read','planning.write'],
+      'u-manager-n':['planning.read','planning.write'],
+      'u-ops-n':['planning.read','planning.write','account.create'],
+      'u-checker-n':['planning.read','planning.approve']
+    })) for (const cap of caps) ng.run('training-'+actor+'-'+cap,cap,FIXED_NOW,actor);
+    db.prepare(`INSERT INTO facility_versions(id,facility_id,version,name,climate_band,type_version_id,address,area_m2,
+      floors,hours_json,time_zone,responsible_json,effective_from,state,reason,actor_id,custom_values_json,created_at,seq)
+      SELECT 'fv-'||f.id||'-1',f.id,1,'Учебное отделение '||f.id,'unknown','cv-branch-post-1','Учебный адрес '||f.id,
+      n.area_m2,1,?,'Europe/Moscow','[]','2026-01-01','published','synthetic fixture','seed','{}',f.created_at,f.created_seq
+      FROM facilities f JOIN network_facts n ON n.facility_id=f.id AND n.synthetic=1 AND n.period_from='2026-11-01' AND n.resource='electricity'
+      WHERE f.id GLOB 'SYN-[0-9]*' AND f.current_version=1 AND NOT EXISTS (SELECT 1 FROM facility_versions v WHERE v.facility_id=f.id)`)
+      .run(hoursWeekdays());
+    setMeta(db,'balanceDemoRevision','1');
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
 }

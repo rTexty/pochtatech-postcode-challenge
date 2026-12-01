@@ -1,0 +1,101 @@
+[
+  {
+    "file": "00-login-desktop.png",
+    "note": "route /re/ login, unauthenticated",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "at": "2026-11-28T14:32:03.747Z"
+  },
+  {
+    "file": "02-builder-welcome-desktop.png",
+    "note": "report builder empty/welcome state (no modal — welcome IS the intro)",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "at": "2026-11-28T14:32:04.550Z"
+  },
+  {
+    "file": "03-report-built-desktop.png",
+    "note": "generated comparison report with chat transcript",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "at": "2026-11-28T14:32:05.103Z"
+  },
+  {
+    "file": "04-report-refined-desktop.png",
+    "note": "iteratively refined report: difference column + chart + top-10",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "at": "2026-11-28T14:32:05.683Z"
+  },
+  {
+    "file": "05-clarification-desktop.png",
+    "note": "clarifying question state with resource choices",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "at": "2026-11-28T14:32:06.540Z"
+  },
+  {
+    "file": "06-network-desktop.png",
+    "note": "route #/network",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "at": "2026-11-28T14:32:07.013Z"
+  },
+  {
+    "file": "07-case-desktop.png",
+    "note": "route #/cases/case-b-water",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "at": "2026-11-28T14:32:07.503Z"
+  },
+  {
+    "file": "08-finance-desktop.png",
+    "note": "route #/finance poster role",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "at": "2026-11-28T14:32:08.311Z"
+  },
+  {
+    "file": "09-shift-desktop.png",
+    "note": "route #/shift employee role",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "at": "2026-11-28T14:32:09.071Z"
+  },
+  {
+    "file": "10-builder-welcome-mobile.png",
+    "note": "mobile 390px builder welcome",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "at": "2026-11-28T14:32:09.792Z"
+  },
+  {
+    "file": "11-network-mobile.png",
+    "note": "mobile 390px network",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "at": "2026-11-28T14:32:10.228Z"
+  }
+]

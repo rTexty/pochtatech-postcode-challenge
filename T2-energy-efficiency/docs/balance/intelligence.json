@@ -1,0 +1,819 @@
+{
+  "stream": "intelligence",
+  "version": 2,
+  "coverage": [
+    "KF-T2-01",
+    "KF-T2-02",
+    "DC-T2-01",
+    "AI-T2-03 backend"
+  ],
+  "summary": "Network statistics with empirical-Bayes baselines and Benjamini-Hochberg FDR control over per-facility OLS intensity-vs-cluster signatures, inverse (underconsumption) risk hypotheses for winter heat collapse, security and HR hypothesis views over operational context, facility twin/compare context, and capability-checked investigations that land as ordinary visible triage cases with optional planned work. All findings are epistemic 'inferred' hypotheses, never confirmed incidents; money is integer kopecks.",
+  "contract": {
+    "module": "src/balance/intelligence.js",
+    "statisticsCore": "src/balance/intelligence-core.js (pure functions: ols, ebShrinkSlopes, bhRejected, twoSidedP, expectedNetGain, trailingMeanZ, cusumZ)",
+    "exports": [
+      "migrate(db)",
+      "run({db,user,operation,body,command,refresh,signal})",
+      "INTELLIGENCE_OPERATIONS",
+      "INTELLIGENCE_CAPABILITIES"
+    ],
+    "route": "POST /api/balance/intelligence/{operation}",
+    "response": "The stream returns the data payload for read operations and the command receipt {operationId, entityId, version, result, eventIds} for investigate. The lead's balance router wraps it as {data: payload} with the existing error envelope.",
+    "readVsMutation": "scan, baseline, compare, twin, risk, security and hr are pure calculations: they open a read transaction and never write. scan is additionally executed by the lead's router inside a read-only worker thread (src/balance/read-worker.js) against a query_only database snapshot, with session/CSRF revalidation and a permission-drift check; its command callback throws. ingest and investigate are mutations: both require the operationId/expectedVersion envelope and go through commandTx, re-checking grants inside the write transaction including on idempotent replay.",
+    "scanReadOnly": "scan rejects operationId, expectedVersion and persist keys with 400; findings are ephemeral computation results. To act on a finding, call investigate with the facility/resource/period/hypothesis — the resulting ordinary case (status 'triage', payer 'unknown', hypothesis candidate) is the persisted artifact.",
+    "integerMoney": "payable_k and all monetary outputs are integer kopecks. eng.netGainK/conditionalLossK are expected-value estimates in kopecks, not ledger amounts.",
+    "migration": "migrate(db) creates intelligence_fact_context once (version-tracked by the router's balance_schema_versions). It is the stream's only owned table: per-fact measurement context keyed by the same (facility_id, period_from, period_to, resource) primary key as network_facts. Fact rows themselves live in the shared network_facts table and are written only through the audited ingest operation — never by direct SQL in product code.",
+    "ingestion": "ingest is the supported authorized HTTP path for measured monthly facility/resource data and context. It validates every observation, upserts network_facts (partial-update ON CONFLICT semantics: omitted optional columns are preserved, unit always participates), upserts intelligence_fact_context (source, hdd, weatherSource, timeZone, activityJson plus ingested_by/at/seq), emits intelligence.facts.ingested, and is idempotent via operationId. No other stream file is touched.",
+    "cohortPrivacy": "All cohort aggregates (cluster median intensity, cohort size, EB group statistics) are computed only over facilities the caller can see under READ_CAPS. Cohorts smaller than MIN_COHORT=5 fall back to self-referential trend models and are disclosed via coverage.cohort.restricted plus per-finding cohortRestricted:true. Large IN-lists are chunked (SQL_CHUNK=400) and per-facility grant checks are precomputed once per call."
+  },
+  "capabilities": [
+    {
+      "name": "network.read",
+      "purpose": "Primary read grant for scan, baseline, compare, risk and facility visibility.",
+      "scope": "{region} or {region,facilityId}"
+    },
+    {
+      "name": "explain.read",
+      "purpose": "Alternative read grant accepted by READ_CAPS.",
+      "scope": "{region} or {region,facilityId}"
+    },
+    {
+      "name": "triage.read",
+      "purpose": "Alternative read grant accepted by READ_CAPS.",
+      "scope": "{region} or {region,facilityId}"
+    },
+    {
+      "name": "branch.read",
+      "purpose": "Required (in addition to a read cap) for twin node expansion.",
+      "scope": "{region} or {facilityId}"
+    },
+    {
+      "name": "accounts.read",
+      "purpose": "Required on every account of a facility before payable amounts are exposed; otherwise scan findings return eng=null and payableRestricted=true.",
+      "scope": "{region,accounts:[...]} or {accounts:[...]}"
+    },
+    {
+      "name": "security.read",
+      "purpose": "Required for the security hypothesis radar.",
+      "scope": "{region} or {region,facilityId}"
+    },
+    {
+      "name": "workload.read",
+      "purpose": "HR temperature-risk and crew-load view (hr.read also accepted).",
+      "scope": "{region} or {region,facilityId}"
+    },
+    {
+      "name": "hr.read",
+      "purpose": "Alternative grant accepted by hr.",
+      "scope": "{region} or {region,facilityId}"
+    },
+    {
+      "name": "case.manage",
+      "purpose": "Required by investigate to open the triage case; also required of the owner.",
+      "scope": "{region,facilityId,accountId?,resource}"
+    },
+    {
+      "name": "work.create",
+      "purpose": "Required by investigate when a work booking is supplied.",
+      "scope": "{region,facilityId}"
+    },
+    {
+      "name": "import.write",
+      "purpose": "Required by ingest on every facility appearing in the batch (precomputed grant check per facility).",
+      "scope": "{region} or {region,facilityId}"
+    }
+  ],
+  "seedGrantsRequired": [
+    {
+      "userId": "u-manager-n",
+      "grants": [
+        "network.read {region:north}",
+        "explain.read {region:north}",
+        "branch.read {region:north}",
+        "case.manage {region:north}",
+        "work.create {region:north}"
+      ],
+      "note": "Covers scan/baseline/compare/twin/risk and investigate with work."
+    },
+    {
+      "userId": "u-regional-n",
+      "grants": [
+        "network.read {region:north}",
+        "branch.read {region:north}",
+        "accounts.read {region:north,accounts:[P1,P2,P3,P4,OCT-1,ACC-NH1-H,ACC-NH2-H]}"
+      ],
+      "note": "Covers scan with payable-visible ENG ranking for granted accounts; cannot investigate (no case.manage)."
+    },
+    {
+      "userId": "u-ops-n",
+      "grants": [
+        "triage.read {region:north}",
+        "branch.read {region:north}",
+        "work.create {region:north}",
+        "import.write {region:north}"
+      ],
+      "note": "Read access via triage.read; import.write covers ingest for the north region; no case.manage so investigate is denied."
+    },
+    {
+      "userId": "u-hr-n",
+      "grants": [
+        "workload.read {region:north}",
+        "branch.read {region:north}"
+      ],
+      "note": "Covers hr only."
+    },
+    {
+      "userId": "any",
+      "grants": [
+        "security.read {region:<region>}"
+      ],
+      "note": "No seed user holds security.read; the security operation requires an explicit grant."
+    }
+  ],
+  "tables": [
+    {
+      "name": "intelligence_fact_context",
+      "kind": "owned",
+      "ddl": "PRIMARY KEY (facility_id, period_from, period_to, resource); columns: source TEXT, hdd REAL, weather_source TEXT, time_zone TEXT, activity_json TEXT, ingested_by TEXT, ingested_at TEXT, seq INTEGER",
+      "purpose": "Per-fact measurement context joined to network_facts on the shared key: HDD degree-days with weather source, visitor/activity payload, facility time zone, observation source and ingest audit trail. Created by migrate(db); written only by ingest."
+    },
+    {
+      "name": "network_facts",
+      "kind": "shared (written by ingest only)",
+      "purpose": "Measured monthly facility/resource aggregates: quantity, unit, payable_k, visitors, area_m2, applicable/valid flags, exclusion_reasons_json, synthetic. Primary evidence source for every operation."
+    }
+  ],
+  "invariants": [
+    "Every finding carries epistemic:'inferred' and confirmed:false; nothing in this stream asserts a confirmed incident, theft or fault.",
+    "scan findings are hypotheses ranked by expected net gain (kopecks) when payable is visible, else by |z-score|; eng is null and payableRestricted true when accounts.read is missing for any account of the facility.",
+    "Multiple testing is controlled: per-facility latest-period residuals are converted to two-sided normal p-values and filtered by Benjamini-Hochberg at level q (default 0.1) across the whole scanned family.",
+    "Per-facility OLS slopes are empirical-Bayes shrunk toward the archetype group (region|resource|type) mean before scoring, per the Fable experiments.",
+    "When a series has >=3 baseline points with measured hdd, scan fits an intensity~hdd OLS (model 'hdd') instead of the cluster-proxy signature; missing coverage is disclosed in coverage.weather and per-finding model fields — never silently substituted.",
+    "Cohort aggregates (cluster median, cohort size, EB group stats) are computed over caller-visible facilities only; cohorts below MIN_COHORT=5 disclose coverage.cohort.restricted and mark affected findings cohortRestricted:true while falling back to self-referential models.",
+    "Inability to evaluate (too few points, degenerate fit, non-positive cluster, restricted cohort) yields an explicit reason, never a silent pass.",
+    "ingest validates every observation (period order, non-negative canonical decimals, IANA time zone, hdd requires weatherSource, facility exists and belongs to the stated region) and rejects unknown keys; authorization re-checks import.write per facility inside the write transaction including on idempotent replay.",
+    "ingest emits intelligence.facts.ingested with batchId, observation count, hddCount and syntheticCount; historical invoices/entries/adjustments are never touched.",
+    "investigate creates an ordinary cases row (status 'triage', payer 'unknown', hypothesis candidate with facility sourceRef) and optionally an ordinary work row (state 'planned'); both emit the standard transition events and are visible through the existing cases/work APIs.",
+    "investigate re-validates every scope inside the write transaction, including on idempotent replay of the same operationId.",
+    "HR and security views expose hypotheses and operational aggregates only; no commercial amounts cross those capability boundaries.",
+    "All quantities come from network_facts; applicable=0, valid=0, synthetic=1 and exclusion_reasons are respected and flagged in output."
+  ],
+  "operations": [
+    {
+      "name": "scan",
+      "kind": "read (worker-sandboxed, read-only)",
+      "grants": [
+        "network.read|explain.read|triage.read (per facility visibility)"
+      ],
+      "description": "Scans a region for latest-period consumption anomalies over caller-visible facilities: per-facility intensity (quantity/area) evaluated against the best supported model — measured HDD OLS where >=3 baseline points carry hdd, EB-shrunk signature vs cluster median otherwise, self-trend fallback for short series or restricted cohorts — with held-out residual z-scores, BH-FDR survival, attribution hints and optional ENG ranking. Cohort composition, model usage and weather coverage are disclosed in coverage.",
+      "input": [
+        {
+          "name": "region",
+          "type": "string",
+          "required": true,
+          "description": "Region to scan."
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": false,
+          "description": "electricity|heat|water|gas; default all four standard resources."
+        },
+        {
+          "name": "periodFrom",
+          "type": "ISO date",
+          "required": false,
+          "description": "Restrict fact periods."
+        },
+        {
+          "name": "periodTo",
+          "type": "ISO date",
+          "required": false,
+          "description": "Restrict fact periods."
+        },
+        {
+          "name": "q",
+          "type": "number",
+          "required": false,
+          "default": 0.1,
+          "description": "BH-FDR level in (0,1]."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50,
+          "description": "Max findings returned (1..200)."
+        },
+        {
+          "name": "budget",
+          "type": "integer",
+          "required": false,
+          "description": "Optional top-N cap on returned findings."
+        },
+        {
+          "name": "repairCostK",
+          "type": "integer kopecks",
+          "required": false,
+          "default": 900000,
+          "description": "Assumed repair cost for ENG posterior."
+        },
+        {
+          "name": "visitCostK",
+          "type": "integer kopecks",
+          "required": false,
+          "default": 900000,
+          "description": "Assumed visit cost for ENG posterior."
+        }
+      ],
+      "output": [
+        {
+          "name": "findings[]",
+          "type": "object[]",
+          "description": "facilityId, facilityName, resource, periodFrom/To, direction (over|under), hypothesis (unexplained_overconsumption|unexplained_underconsumption), zScore, pValue, bhQ, model (hdd|signature_eb|self_trend|cross_section), lambda, clusterSize, expected/actualIntensity, residualPct, visitors, attribution, eng{pFault,conditionalLossK,netGainK}|null, payableRestricted, cohortRestricted, epistemic, confirmed, synthetic, sourceRefs."
+        },
+        {
+          "name": "familySize",
+          "type": "integer",
+          "description": "Number of evaluable facility-resource series in the scanned family."
+        },
+        {
+          "name": "survivors",
+          "type": "integer",
+          "description": "Series surviving BH-FDR before ranking cap."
+        },
+        {
+          "name": "coverage",
+          "type": "object",
+          "description": "facilitiesVisible, cohort{minSize,medianSize,restricted}, weather{hddPoints,hddCoveragePct}, models{hdd,signature_eb,self_trend,cross_section} — measured-data coverage disclosure."
+        },
+        {
+          "name": "methodology",
+          "type": "object",
+          "description": "Baseline/detection/ranking/epistemic description."
+        }
+      ],
+      "rejectedKeys": [
+        "operationId",
+        "expectedVersion",
+        "persist"
+      ],
+      "example": {
+        "request": {
+          "region": "north",
+          "resource": "electricity"
+        }
+      }
+    },
+    {
+      "name": "baseline",
+      "kind": "read",
+      "grants": [
+        "network.read|explain.read|triage.read for the facility"
+      ],
+      "description": "Per-facility monthly intensity series with cluster median intensity alongside, for charting an honest baseline.",
+      "input": [
+        {
+          "name": "facilityId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "output": [
+        {
+          "name": "points[]",
+          "type": "object[]",
+          "description": "periodFrom/To, quantity, intensity, clusterIntensity, visitors, payable visibility flags."
+        }
+      ],
+      "example": {
+        "request": {
+          "facilityId": "N-03",
+          "resource": "electricity"
+        }
+      }
+    },
+    {
+      "name": "compare",
+      "kind": "read",
+      "grants": [
+        "network.read|explain.read|triage.read for each facility"
+      ],
+      "description": "Side-by-side intensity comparison of 2..N facilities for one resource and period; facilities the user cannot see are omitted, not leaked.",
+      "input": [
+        {
+          "name": "facilityIds",
+          "type": "string[]",
+          "required": true,
+          "description": "2..50 facility ids."
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "periodFrom",
+          "type": "ISO date",
+          "required": true
+        },
+        {
+          "name": "periodTo",
+          "type": "ISO date",
+          "required": true
+        }
+      ],
+      "output": [
+        {
+          "name": "facilities[]",
+          "type": "object[]",
+          "description": "Per-facility row: quantity, intensity, deltaVsClusterPct, visitors, availability."
+        }
+      ],
+      "example": {
+        "request": {
+          "facilityIds": [
+            "N-03",
+            "N-05"
+          ],
+          "resource": "electricity",
+          "periodFrom": "2026-10-01",
+          "periodTo": "2026-11-01"
+        }
+      }
+    },
+    {
+      "name": "twin",
+      "kind": "read",
+      "grants": [
+        "network.read|explain.read|triage.read + branch.read for the facility"
+      ],
+      "description": "Facility digital-twin context: facility node plus meter/equipment/case/work neighbors the caller may see, with explicit withheld markers rather than silent omission.",
+      "input": [
+        {
+          "name": "facilityId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "output": [
+        {
+          "name": "nodes[]",
+          "type": "object[]",
+          "description": "kind (facility|meter|equipment|case|work), id, state, withheld flag."
+        }
+      ],
+      "example": {
+        "request": {
+          "facilityId": "N-03"
+        }
+      }
+    },
+    {
+      "name": "risk",
+      "kind": "read",
+      "grants": [
+        "network.read|explain.read|triage.read (per facility visibility)"
+      ],
+      "description": "Inverse-risk hypotheses: facilities whose heat-like consumption collapses far below the cluster weather-proxy expectation during cold snaps (FREEZE_BURST_HAZARD) or shows other underconsumption signatures; staffed facilities get SanPin temperature context. Hypotheses only.",
+      "input": [
+        {
+          "name": "region",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": false,
+          "description": "Default all standard resources; heat-like set is heat|gas|water."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50
+        }
+      ],
+      "output": [
+        {
+          "name": "findings[]",
+          "type": "object[]",
+          "description": "facilityId, hypothesis, severity, evidence{prevQty,curQty,expectedQty,dropPct,clusterGrowthPct,coldSnap}, sanpinContext for staffed facilities, epistemic, confirmed:false, sourceRefs."
+        }
+      ],
+      "example": {
+        "request": {
+          "region": "north",
+          "resource": "heat"
+        }
+      }
+    },
+    {
+      "name": "security",
+      "kind": "read",
+      "grants": [
+        "security.read {region}"
+      ],
+      "description": "Security hypothesis radar: facilities recording consumption while visitors=0 (unexplained baseload), with stability/confidence evidence. Monthly aggregates cannot resolve intraday profiles; output is hypothesis_only.",
+      "input": [
+        {
+          "name": "region",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50
+        }
+      ],
+      "output": [
+        {
+          "name": "findings[]",
+          "type": "object[]",
+          "description": "facilityId, classification 'hypothesis_only', evidence{zeroActivityPeriods,baseloadRatioVsCluster,stable}, epistemic, confirmed:false."
+        }
+      ],
+      "example": {
+        "request": {
+          "region": "north"
+        }
+      }
+    },
+    {
+      "name": "hr",
+      "kind": "read",
+      "grants": [
+        "workload.read|hr.read {region}"
+      ],
+      "description": "HR-facing aggregate: staffed facilities carrying freeze/temperature-risk hypotheses plus crew workload (open counts/minutes/overdue/mandatory per team). No commercial amounts.",
+      "input": [
+        {
+          "name": "region",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "output": [
+        {
+          "name": "temperatureRisk",
+          "type": "object",
+          "description": "count + items (subset of risk findings with visitors>0)."
+        },
+        {
+          "name": "workload.teams[]",
+          "type": "object[]",
+          "description": "teamId, openCount, openMinutes, overdueCount, mandatoryCount."
+        }
+      ],
+      "example": {
+        "request": {
+          "region": "north"
+        }
+      }
+    },
+    {
+      "name": "ingest",
+      "kind": "mutation",
+      "grants": [
+        "import.write {region} or {region,facilityId} on every facility in the batch"
+      ],
+      "description": "Authorized, validated, audited HTTP upsert of measured monthly facility/resource facts into network_facts plus measurement context into intelligence_fact_context. Partial-update semantics: omitted optional columns are preserved on conflict; unit always participates. Emits intelligence.facts.ingested; idempotent via operationId.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true,
+          "description": "Mutation envelope; replays return the stored receipt."
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true,
+          "description": "0 for creates."
+        },
+        {
+          "name": "region",
+          "type": "string",
+          "required": true,
+          "description": "All facilities must belong to this region."
+        },
+        {
+          "name": "observations",
+          "type": "object[]",
+          "required": true,
+          "description": "1..500 observations."
+        }
+      ],
+      "observationFields": [
+        {
+          "name": "facilityId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": true,
+          "description": "electricity|heat|water|gas or custom resource key."
+        },
+        {
+          "name": "periodFrom",
+          "type": "ISO date",
+          "required": true
+        },
+        {
+          "name": "periodTo",
+          "type": "ISO date",
+          "required": true,
+          "description": "Must be after periodFrom."
+        },
+        {
+          "name": "quantity",
+          "type": "decimal string|number|null",
+          "required": true,
+          "description": "Non-negative canonical decimal; null allowed for context-only rows."
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "required": true,
+          "description": "e.g. kWh, Gcal, m3."
+        },
+        {
+          "name": "payableK",
+          "type": "integer kopecks",
+          "required": false
+        },
+        {
+          "name": "visitors",
+          "type": "integer >=0",
+          "required": false
+        },
+        {
+          "name": "areaM2",
+          "type": "decimal string",
+          "required": false
+        },
+        {
+          "name": "applicable",
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "valid",
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "exclusionReasons",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "synthetic",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": true,
+          "description": "Observation provenance, e.g. meter-interval, invoice-aggregate."
+        },
+        {
+          "name": "hdd",
+          "type": "decimal >=0",
+          "required": false,
+          "description": "Heating degree-days; requires weatherSource."
+        },
+        {
+          "name": "weatherSource",
+          "type": "string",
+          "required": false,
+          "description": "Required when hdd is provided."
+        },
+        {
+          "name": "timeZone",
+          "type": "IANA string",
+          "required": false
+        },
+        {
+          "name": "activity",
+          "type": "object",
+          "required": false,
+          "description": "Visitor/activity payload, serialized to activity_json (<=4096 bytes)."
+        }
+      ],
+      "output": [
+        {
+          "name": "result.observations",
+          "type": "integer",
+          "description": "Validated observation count."
+        },
+        {
+          "name": "result.factsUpserted",
+          "type": "integer",
+          "description": "network_facts rows upserted."
+        },
+        {
+          "name": "result.hddCount",
+          "type": "integer",
+          "description": "Observations carrying hdd."
+        },
+        {
+          "name": "result.syntheticCount",
+          "type": "integer",
+          "description": "Observations flagged synthetic."
+        },
+        {
+          "name": "result.batchId",
+          "type": "string",
+          "description": "Audit batch id."
+        }
+      ],
+      "example": {
+        "request": {
+          "operationId": "ing-0001",
+          "expectedVersion": 0,
+          "region": "north",
+          "observations": [
+            {
+              "facilityId": "N-03",
+              "resource": "electricity",
+              "periodFrom": "2026-02-01",
+              "periodTo": "2026-03-01",
+              "quantity": "9120.5",
+              "unit": "kWh",
+              "payableK": 4560250,
+              "visitors": 1240,
+              "source": "invoice-aggregate",
+              "hdd": 512.4,
+              "weatherSource": "open-meteo",
+              "timeZone": "Europe/Moscow"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "investigate",
+      "kind": "mutation",
+      "grants": [
+        "case.manage {region,facilityId,accountId?,resource}",
+        "work.create {region,facilityId} when work supplied"
+      ],
+      "description": "Opens an ordinary visible triage case for a hypothesis (status 'triage', payer 'unknown', hypothesis candidate) and optionally books planned work against it. Idempotent via operationId; scopes re-checked inside the write transaction.",
+      "input": [
+        {
+          "name": "operationId",
+          "type": "string",
+          "required": true,
+          "description": "Mutation envelope."
+        },
+        {
+          "name": "expectedVersion",
+          "type": "integer",
+          "required": true,
+          "description": "0 for creates."
+        },
+        {
+          "name": "facilityId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "periodFrom",
+          "type": "ISO date",
+          "required": true
+        },
+        {
+          "name": "periodTo",
+          "type": "ISO date",
+          "required": true,
+          "description": "Must be after periodFrom."
+        },
+        {
+          "name": "hypothesis",
+          "type": "string",
+          "required": true,
+          "description": "Free-text hypothesis label, e.g. unexplained_overconsumption."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "ownerId",
+          "type": "string",
+          "required": false,
+          "description": "Defaults to caller; must hold case.manage in scope."
+        },
+        {
+          "name": "dueAt",
+          "type": "ISO instant",
+          "required": false
+        },
+        {
+          "name": "accountId",
+          "type": "string",
+          "required": false,
+          "description": "Must belong to facility and match resource."
+        },
+        {
+          "name": "work",
+          "type": "object",
+          "required": false,
+          "description": "{typeVersionId, teamId, assigneeId?, scheduledAt, dueAt, minutes, skill?, mandatoryReason?, customValues?, equipmentId?} validated like ordinary work creation."
+        }
+      ],
+      "output": [
+        {
+          "name": "result.caseId",
+          "type": "string",
+          "description": "Ordinary cases.id visible via GET /api/cases/{id}."
+        },
+        {
+          "name": "result.status",
+          "type": "string",
+          "description": "'triage'."
+        },
+        {
+          "name": "result.workId",
+          "type": "string|null",
+          "description": "Ordinary work.id when supplied."
+        }
+      ],
+      "example": {
+        "request": {
+          "operationId": "inv-0001",
+          "expectedVersion": 0,
+          "facilityId": "T-08",
+          "resource": "electricity",
+          "periodFrom": "2026-02-01",
+          "periodTo": "2026-03-01",
+          "hypothesis": "unexplained_overconsumption",
+          "work": {
+            "typeVersionId": "cv-work-maintenance-1",
+            "teamId": "team-north-1",
+            "scheduledAt": "2026-12-10T10:00:00.000Z",
+            "dueAt": "2026-12-10T12:00:00.000Z",
+            "minutes": 120,
+            "skill": "electrical"
+          }
+        }
+      }
+    }
+  ],
+  "integrationNotes": [
+    "The lead's router routes intelligence/scan through readJob/read-worker (read-only snapshot DB, session+CSRF revalidation, permission-drift check); all other intelligence operations run in-process. invoke() may call intelligence/scan as a catalog tool with read-only authority.",
+    "ingest runs through the standard commandTx mutation path (operationId/expectedVersion envelope, idempotent replay, audited events) — it is the only supported write path into network_facts from this stream; direct SQL writes bypass validation, audit and the context join.",
+    "ingested facts and context flow into scan/baseline/compare/twin unchanged: loaders LEFT JOIN intelligence_fact_context when present, so pre-migration databases still work (coverage.weather reports zero hddPoints).",
+    "investigate emits case.transitioned and work.transitioned events identical in shape to ordinary case/work creation, so downstream consumers (briefing, reports, planning) see no special stream.",
+    "network_facts rows carry applicable/valid/synthetic flags and exclusion_reasons; ingest preserves them and every reader respects them.",
+    "Measured winter/investigate path verified end-to-end over HTTP: ingest heat facts with hdd -> risk returns FREEZE_BURST_HAZARD -> investigate opens an ordinary triage case.",
+    "Fable experiment basis: exp1 per-branch OLS vs pooled/EB-shrunk signatures with residual z and alert budget; exp4 inspection ranking by expected net gain; exp6 multiplicity threshold growth motivating BH-FDR instead of naive 3-sigma."
+  ],
+  "performance": {
+    "scaleScan38k": "seedScale=38000 fixture: 30,413 facilities visible, 29,583 evaluable series, 50 findings returned, ~450ms end-to-end through the read-only worker (60s budget). Chunked IN-lists (SQL_CHUNK=400), single region fact load with LEFT JOIN context, precomputed per-facility grant/payable checks."
+  },
+  "limitations": [
+    "Monthly network_facts aggregates cannot resolve intraday load profiles; security baseload and meter-stall hypotheses are explicitly low-resolution.",
+    "The HDD model is a simple intensity~hdd OLS per facility over >=3 covered baseline points; it is not a causal degree-day model and says nothing about buildings without measured hdd (coverage.weather discloses the gap).",
+    "Cluster median intensity remains the fallback proxy when hdd coverage is absent; it is disclosed as model 'signature_eb' rather than presented as measured-weather evidence.",
+    "Cohort privacy means scoped users see aggregates over their visible subset only; restricted cohorts (<5) fall back to self-trend evaluation, reducing cross-sectional power by design.",
+    "ENG posterior uses caller-supplied repair/visit cost assumptions and requires accounts.read on every facility account; otherwise monetary ranking is suppressed (payableRestricted).",
+    "Scan evaluates only the latest period per series; multi-period persistence is visible through baseline/compare, not auto-escalated.",
+    "twin returns only nodes the caller is granted to see; withheld neighbors are flagged, not expanded.",
+    "No persistence of scan results: findings are recomputed per call; investigate is the durable artifact. Ingested facts persist and are the durable evidence base."
+  ],
+  "seedGrantsNote": "Seed users cover every operation except security, which requires an explicit security.read grant not present in seed data.",
+  "seasonalContext": "Winter risk reads the last facility operating mode effective at the start of the observed month. A conserved facility receives a standby-service review when its required resource approaches zero. This is a hypothesis for field inspection.",
+  "financialVisibility": "Baseline monetary amounts are withheld without account access. Imported payable amounts in the ordinary network API and exports require access to all contributing accounts and payer shares."
+}

@@ -1,0 +1,11 @@
+# Frontend integration
+
+Use the existing same-origin /api root. POST /api/session with JSON login and password. Keep the HttpOnly session cookie and the returned data.csrfToken in memory. Send X-CSRF-Token on POST, including simulations. GET /api/session returns current capabilities. DELETE /api/session logs out. Production mode uses locally provisioned identities.
+
+Each extension uses POST /api/balance/STREAM/OPERATION, application/json. Use the adjacent stream JSON contracts for fields, units, versions, evidence references and permissions. Authenticated commands require operationId (an opaque client-generated unique ID) and expectedVersion (zero for create). Retry a lost response with the same ID and payload. Read data.result on command receipts, data on reads. Handle 400/422 input feedback, 401 sign-in, 403 scope, 404 absent record, 409 version/confirmation conflicts and 503 inference unavailability. A stale preview must be recomputed before publication or booking.
+
+Money ending in K is integer kopecks. Keep decimal quantities as strings. Show missing observations and confidence separately from measured values. A facility identifier does not confer access to its invoices. Read the backend's source references when rendering evidence and its gates before enabling confirmation.
+
+Existing facility, reading, accounting, work, settlement and report routes use the same session. POST /api/accounts accepts facilityId, resource, supplier and contract with the mutation envelope and account.create. Its receipt contains result.accountId. POST /api/meters validates the registered resource unit and optional verification date. POST /api/report-query accepts an optional period object with ISO periodFrom, periodTo, compareFrom and compareTo. The default is the last completed UTC calendar month and its predecessor.
+
+Energy performance reports use the ordinary reports endpoint. Send kind `energy_performance`, format `csv` or `xlsx` and a context containing region, resource, baselineFrom, reportFrom, months (1–12) and denominator (`area_day` or `visitor`). Both date ranges start on a month boundary and cannot overlap. A facility without a complete set of valid matched months has empty indicators. The saved report includes source digests and remains downloadable under the corresponding live grants.

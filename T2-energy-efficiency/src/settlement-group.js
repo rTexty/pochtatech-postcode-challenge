@@ -24,6 +24,9 @@ export function initializeSettlementGroup(db){
  db.exec('SAVEPOINT initialize_packet');
  try {
  db.exec('CREATE TABLE IF NOT EXISTS settlement_group_members (group_id TEXT NOT NULL, invoice_id TEXT NOT NULL REFERENCES invoices(id), PRIMARY KEY(group_id,invoice_id))');
+ if(getMeta(db,'runtimeMode')==='operational'){
+  setMeta(db,'packet-2026-11-27','1');db.exec('RELEASE initialize_packet');return;
+ }
  // This dated packet and its access grants belong to the domestic F2 demonstration.
  const enroll=db.prepare('INSERT OR IGNORE INTO settlement_group_members(group_id,invoice_id) SELECT ?,id FROM invoices WHERE id=?');
  for(const n of [1,2,3,4])enroll.run('F2-SHARED','inv-P'+n+'-202611');

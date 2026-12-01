@@ -1,10 +1,11 @@
+import { performanceIndicators } from './energy-performance.js';
 import { checkRetiredReading, civilDate, retirementBlocksReading } from './lifecycle.js';
 import { findRolloverWitness, meterEndpointClaim, meterRolloverClaim, replacementOpening } from './meter-history.js';
 import { measurementKinds } from './measurement.js';
 import { snapshotCase } from './case-evidence.js';
 import { networkOverrides, nullableMoneySum } from './network-facts.js';
 import {settlementPacket,packetColumns} from './settlement-group.js';
-import { hasCapability, scopeMatches } from './auth.js';
+import { activeGrants, hasCapability, scopeMatches } from './auth.js';
 import { getMeta, parseJson, setMeta } from './db.js';
 import { allocateInvoiceAmounts, compareCapacity, compareNightTariff, pairedVerification, payerShares, replayInvoice } from './domain.js';
 import { replayG3, g3CsvRows } from './g3.js';
@@ -352,7 +353,7 @@ function claimMatchesLine(claim, adjustment, line, quantity) {
     quantity !== null && decimalToString(parseDecimal(String(claim.quantity))) === quantity && claim.unit === line.unit;
 }
 
-function attestAdjustmentEvidence(db, adjustment, line, id, reviewer) {
+export function attestAdjustmentEvidence(db, adjustment, line, id, reviewer) {
   const evidence = evidenceRow(db, id);
   if (evidence.kind !== 'signed_instrument' || evidence.mime !== 'application/pdf' ||
       evidence.parent_kind !== 'invoice_line' || evidence.parent_id !== line.id) {
@@ -853,6 +854,11 @@ export function validateWorkBooking(db, body, excludeWorkId = null) {
   requireInteger(body.minutes, 'minutes', { min: 1 });
   const end = new Date(body.scheduledAt).getTime() + body.minutes * 60000;
   if (new Date(body.dueAt).getTime() < end) throw (excludeWorkId ? conflictError : validationError)('dueAt', 'deadline must be at or after booking end');
+  const hasTrips = db.prepare("SELECT 1 FROM sqlite_schema WHERE name='field_bookings'").get();
+  if (hasTrips && db.prepare('SELECT 1 FROM field_bookings WHERE resource=? AND start_at<? AND end_at>?')
+    .get('travel-team:'+body.teamId,new Date(end).toISOString(),new Date(body.scheduledAt).toISOString())) {
+    throw conflictError('scheduledAt','team has reserved travel time');
+  }
   const rows = db.prepare(`SELECT * FROM work WHERE (team_id=? OR assignee_id=?) AND state NOT IN ('cancelled','verified')`).all(body.teamId, body.assigneeId ?? null);
   for (const row of rows) {
     if (row.id === excludeWorkId) continue;
@@ -864,14 +870,17 @@ export function validateWorkBooking(db, body, excludeWorkId = null) {
   }
 }
 
+export function reportingPeriods(db) {
+  const date = new Date(fixedClockNow(db));
+  const first = offset => new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+offset,1)).toISOString().slice(0,10);
+  return {periodFrom:first(-1),periodTo:first(0),compareFrom:first(-2),compareTo:first(-1)};
+}
+
 export function networkRows(db, user, query) {
   if ((query.basis && query.basis !== 'corrected') || (query.asOf && requireIsoInstant(query.asOf, 'asOf') !== fixedClockNow(db))) {
     throw validationError('basis', 'use the issued report endpoint for an earlier snapshot');
   }
-  const periodFrom = query.periodFrom || '2026-11-01';
-  const periodTo = query.periodTo || '2026-12-01';
-  const compareFrom = query.compareFrom || '2026-10-01';
-  const compareTo = query.compareTo || '2026-11-01';
+  const { periodFrom, periodTo, compareFrom, compareTo } = { ...reportingPeriods(db), ...query };
   const resource = query.resource || 'electricity';
   const region = query.region || user.region;
   const type = query.type || null;
@@ -883,15 +892,17 @@ export function networkRows(db, user, query) {
   const cursor = query.all !== '1' ? decodeCursor(query.cursor) : null;
   if (cursor && stableStringify(cursor.filters) !== stableStringify(filters)) throw malformedError('cursor scope or revision changed');
   const offset = cursor?.offset || 0;
-  let rows = db.prepare(`SELECT network_facts.*, facilities.region, facilities.type_key, facilities.id AS facility_id FROM network_facts JOIN facilities ON facilities.id=network_facts.facility_id
+  let rows = db.prepare(`SELECT network_facts.*, facilities.region, facilities.type_key, facilities.id AS facility_id, facility_versions.name AS facility_name FROM network_facts JOIN facilities ON facilities.id=network_facts.facility_id LEFT JOIN facility_versions ON facility_versions.facility_id=facilities.id AND facility_versions.version=facilities.current_version
     WHERE period_from=? AND period_to=? AND resource=? AND region=? ${type ? 'AND type_key=?' : ''} ORDER BY facilities.id`)
     .all(...[periodFrom, periodTo, resource, region, ...(type ? [type] : [])]);
-  const priorRows = new Map(db.prepare('SELECT * FROM network_facts WHERE period_from=? AND period_to=? AND resource=?').all(compareFrom, compareTo, resource).map((row) => [row.facility_id, row]));
+  const priorRows = new Map(db.prepare(`SELECT n.facility_id,n.quantity,n.payable_k,n.valid FROM network_facts n
+    JOIN facilities f ON f.id=n.facility_id WHERE n.period_from=? AND n.period_to=? AND n.resource=? AND f.region=?`)
+    .all(compareFrom, compareTo, resource,region).map((row) => [row.facility_id, row]));
   const live = networkOverrides(db, region, resource, periodFrom, periodTo);
   const priorLive = networkOverrides(db, region, resource, compareFrom, compareTo);
   const existing = new Set(rows.map((row) => row.facility_id));
   for (const [facilityId, change] of live) {
-    if (!existing.has(facilityId) && change.usage?.accountIds && (!type || change.type === type)) {
+    if (!existing.has(facilityId) && change.usage && (!type || change.type === type)) {
       rows.push({ facility_id: facilityId, region, type_key: change.type, resource, unit: change.usage.unit ?? null,
         quantity: null, payable_k: null, area_m2: null, visitors: null, applicable: 1, valid: 0 });
     }
@@ -901,6 +912,19 @@ export function networkRows(db, user, query) {
   rows = rows.filter((row) => grants.some((scope) => scopeMatches(scope,
     { region, facilityId: row.facility_id, resource }))).sort((a, b) => a.facility_id.localeCompare(b.facility_id, 'en'));
 
+  const moneyScopes=activeGrants(db,user.id).filter(g=>g.capability==='accounts.read').map(g=>g.scope);
+  const importedAccounts=new Map();
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='intelligence_fact_context'").get()) {
+    const imported=db.prepare(`SELECT c.facility_id,c.period_from,a.id FROM intelligence_fact_context c
+      JOIN facilities f ON f.id=c.facility_id LEFT JOIN accounts a ON a.facility_id=c.facility_id AND a.resource=c.resource
+      WHERE f.region=? AND c.resource=? AND ((c.period_from=? AND c.period_to=?) OR (c.period_from=? AND c.period_to=?))`)
+      .all(region,resource,periodFrom,periodTo,compareFrom,compareTo);
+    for (const item of imported) {
+      const key=item.period_from+'|'+item.facility_id;
+      if (!importedAccounts.has(key)) importedAccounts.set(key,[]);
+      if (item.id) importedAccounts.get(key).push(item.id);
+    }
+  }
   const mapped = rows.map((row) => {
     const changes = live.get(row.facility_id);
     const oldChanges = priorLive.get(row.facility_id);
@@ -910,11 +934,12 @@ export function networkRows(db, user, query) {
     const quantity = quantityValue === null ? null : Number(quantityValue);
     const area = changes?.area ?? (row.area_m2 === null ? null : Number(row.area_m2));
     const visitors = changes?.visitors ? changes.visitors.count : row.visitors;
-    const canReadMoney = (change) => !change?.usage?.accountIds || change.usage.accountIds.every((accountId) =>
-      ['post', 'landlord'].every((payer) => hasCapability(db, user.id, 'accounts.read',
-        { region, facilityId: row.facility_id, resource, accountId, payer })));
-    const payableK = !canReadMoney(changes) ? null : changes?.usage ? changes.usage.payableK : row.payable_k;
-    const priorPayableK = !canReadMoney(oldChanges) ? null : oldChanges?.usage ? oldChanges.usage.payableK : prior?.payable_k ?? null;
+    const nowAccounts=changes?.usage?.accountIds ?? importedAccounts.get(periodFrom+'|'+row.facility_id);
+    const priorAccounts=oldChanges?.usage?.accountIds ?? importedAccounts.get(compareFrom+'|'+row.facility_id);
+    const canReadMoney = ids => ids===undefined || (ids.length>0 && ids.every(accountId=>
+      ['post','landlord'].every(payer=>moneyScopes.some(scope=>scopeMatches(scope,{region,facilityId:row.facility_id,resource,accountId,payer})))));
+    const payableK = !canReadMoney(nowAccounts) ? null : changes?.usage ? changes.usage.payableK : row.payable_k;
+    const priorPayableK = !canReadMoney(priorAccounts) ? null : oldChanges?.usage ? oldChanges.usage.payableK : prior?.payable_k ?? null;
     const perM2 = quantity !== null && area > 0 ? quantity / area : null;
     const perVisitor = quantity !== null && visitors > 0 ? quantity / visitors : null;
     const deltaK = payableK !== null && priorPayableK !== null ? exactMoneySum([payableK, -priorPayableK]) : null;
@@ -926,7 +951,7 @@ export function networkRows(db, user, query) {
     const exclusions = parseJson(row.exclusion_reasons_json, []);
     return {
       facilityId: row.facility_id,
-      name: row.facility_id,
+      name: changes?.versions?.at(-1)?.name ?? row.facility_name ?? row.facility_id,
       region: row.region,
       type: row.type_key,
       resource: row.resource,
@@ -935,10 +960,13 @@ export function networkRows(db, user, query) {
       payableK,
       deltaK,
       payableAccountIds: [...new Set([
-        ...(payableK !== null ? changes?.usage?.accountIds ?? [] : []),
-        ...(deltaK !== null ? oldChanges?.usage?.accountIds ?? [] : []),
+        ...(payableK !== null ? nowAccounts ?? [] : []),
+        ...(deltaK !== null ? priorAccounts ?? [] : []),
       ])],
       caseStatus: changes?.cases?.status ?? null,
+      caseId: changes?.cases?.id ?? null,
+      casePayer: changes?.cases && hasCapability(db, user.id, 'case.manage', { region, facilityId: row.facility_id, accountId: changes.cases.account_id, resource }) ? changes.cases.payer : null,
+      caseDeltaK: changes?.cases && hasCapability(db, user.id, 'case.manage', { region, facilityId: row.facility_id, accountId: changes.cases.account_id, resource }) ? changes.cases.delta_k : null,
       coverage: { valid, applicable: row.applicable === 1 },
       perM2,
       perVisitor,
@@ -948,7 +976,7 @@ export function networkRows(db, user, query) {
       increaseFlag,
       exclusionReasons: exclusions,
       sourceRefs: [
-        { kind: 'network_fact', id: `${row.facility_id}:${periodFrom}:${resource}`, version: 1, evidenceId: null },
+        ...(existing.has(row.facility_id) ? [{ kind: 'network_fact', id: `${row.facility_id}:${periodFrom}:${resource}`, version: 1, evidenceId: null }] : []),
         ...(canReadMoney(changes) ? changes?.usage?.sources ?? [] : []),
         ...(changes?.versions ?? []).map((record) => ({ kind: 'facility_version', id: record.id, version: record.version, evidenceId: record.photo_id })),
         ...(changes?.visitors ? [{ kind: 'visitors', id: changes.visitors.id, version: changes.visitors.version, evidenceId: null }] : []),
@@ -997,7 +1025,13 @@ export function buildReportArtifact(db, productRoot, user, body) {
   let readScopes = null;
   let requiredGrants = ['report.create', 'export'];
   let fixtureId = getMeta(db, 'fixtureId', 'fixture');
-  if (body.kind === 'network') {
+  if (body.kind === 'energy_performance') {
+    if (body.context?.region !== user.region) throw forbiddenError('report context is outside authorized region');
+    ({rows,totals} = performanceIndicators(body.context, query=>networkRows(db,user,query)));
+    readScopes = rows.map(row=>({region:user.region,facilityId:row.facilityId,resource:row.resource}));
+    const fields = ['facilityId','resource','baselineFrom','reportFrom','months','denominator','unit','matchedMonths','baselineIntensity','currentIntensity','relativeChangePercent','sourceDigest'];
+    columns = fields.map(key=>({label:key,value:key}));
+  } else if (body.kind === 'network') {
     const network = networkRows(db, user, { ...(body.context || {}), all: '1' });
     if (network.context.region !== user.region) throw forbiddenError('report context is outside authorized region');
     rows = network.items;
@@ -1160,4 +1194,29 @@ export function tariffCompare(db, accountId, query) {
     components: { billedK: current.billedK, replayedK: current.replayedK, priorAppliedCorrectionsK: correctionSum },
     sourceRefs: current.sourceRefs,
   };
+}
+
+export function receiveInvoice(db,ctx,user,account,body) {
+  requireIsoDate(body.periodFrom, 'periodFrom'); requireIsoDate(body.periodTo, 'periodTo');
+  if (body.periodTo <= body.periodFrom) throw validationError('periodTo', 'must follow period start');
+  requireNonEmptyString(body.invoiceNumber, 'invoiceNumber');
+  if (db.prepare('SELECT id FROM invoices WHERE account_id=? AND period_from=? AND period_to=? AND invoice_number=?').get(account.id, body.periodFrom, body.periodTo, body.invoiceNumber)) {
+    throw conflictError('invoiceNumber', 'supplier invoice is already received');
+  }
+  if (body.evidenceId) {
+    const evidence = evidenceRow(db, body.evidenceId);
+    if (evidence.parent_kind !== 'account' || evidence.parent_id !== account.id) throw validationError('evidenceId', 'evidence must belong to this account');
+  }
+  if (!Array.isArray(body.lines) || !body.lines.length) throw validationError('lines', 'at least one invoice line required');
+  const id = randomId('inv');
+  db.prepare('INSERT INTO invoices(id,account_id,period_from,period_to,invoice_number,evidence_id,status,version,received_at,seq) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(id, account.id, body.periodFrom, body.periodTo, body.invoiceNumber, body.evidenceId || null, 'received', 1, nowIso(), ctx.seq);
+  const ins = db.prepare('INSERT INTO invoice_lines(id,invoice_id,line_key,quantity,unit,amount_k,interval_refs_json,prior_corrections_json,component,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
+  for (const line of body.lines) {
+    if (!line || typeof line.lineKey !== 'string' || !line.lineKey || !line.unit || !Number.isSafeInteger(line.amountK)) throw validationError('lines', 'lineKey, unit and integer amountK required');
+    parseDecimal(String(line.quantity), 'lines.quantity');
+    ins.run(randomId('il'), id, line.lineKey, String(line.quantity), line.unit, line.amountK, JSON.stringify(line.intervalRefs || []), JSON.stringify(line.priorAppliedCorrections || []), line.component || 'energy', nowIso());
+  }
+  ctx.emit({ type: 'entity.created', entityId: id, entityVersion: 1, actorId: user.id, grant: 'reading.submit', scope: { accountId: account.id, facilityId: account.facility_id }, payload: { invoiceNumber: body.invoiceNumber, lines: body.lines.length } });
+  return { entityId: id, version: 1, result: { invoiceId: id, state: 'received' } };
 }

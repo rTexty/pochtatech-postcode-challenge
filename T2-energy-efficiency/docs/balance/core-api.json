@@ -1,0 +1,3302 @@
+{
+  "service": "balance-core",
+  "source": "src/api.js",
+  "basePath": "/api",
+  "transport": {
+    "request": "application/json (except binary downloads)",
+    "success": {
+      "data": "operation-specific"
+    },
+    "error": {
+      "error": {
+        "code": "string",
+        "message": "string",
+        "details": "object|null"
+      }
+    },
+    "unknownRoute": {
+      "status": 404,
+      "code": "not_found",
+      "message": "unknown route"
+    },
+    "denialsAudited": "401, 403 and 404 responses append an access.denied event",
+    "downloads": "GET /evidence/:id/download, GET /reports/:id/download and ?download=1 return raw bytes with the stored MIME type and no JSON envelope",
+    "noContent": "DELETE /session returns 204 with an empty body"
+  },
+  "auth": {
+    "session": "HttpOnly balance_sid cookie issued by POST /session",
+    "csrf": "X-CSRF-Token must equal session.csrfToken for every mutation and for POST /report-query, POST /reports-saved, POST /explain and POST /meters/:id/preview",
+    "sameOrigin": "Origin, when present, must match Host",
+    "scope": "capabilities and facility/account scopes are enforced server-side; a missing grant returns 403 and an out-of-scope object returns 404"
+  },
+  "envelopes": {
+    "mutation": "{operationId, expectedVersion, ...body}; operationId is idempotent per fingerprint, expectedVersion is the entity version or 0 on create",
+    "cursorPage": "{items, nextCursor, total}; nextCursor is base64url and is bound to the filters/revision that issued it",
+    "lifecyclePage": "{items, nextCursor, total, revision}"
+  },
+  "excluded": [
+    "POST /api/balance/{stream}/{operation} — extension streams are documented in docs/balance/{stream}.json"
+  ],
+  "operations": [
+    {
+      "id": "session.login",
+      "method": "POST",
+      "path": "/session",
+      "auth": "public",
+      "csrf": false,
+      "grant": null,
+      "scope": "same-origin only",
+      "body": {
+        "login": {
+          "type": "string",
+          "required": true
+        },
+        "password": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "userId": "string",
+        "login": "string",
+        "name": "string",
+        "role": "string",
+        "region": "string",
+        "landing": "string",
+        "capabilities": "array",
+        "csrfToken": "string"
+      },
+      "resultAt": "data",
+      "errors": [
+        "401 invalid_credentials",
+        "403 forbidden (rate limit or cross-origin)",
+        "422 validation_failed"
+      ],
+      "example": {
+        "actor": "it-n",
+        "request": {
+          "login": "it-n",
+          "password": "balans-demo-7302"
+        },
+        "response": {
+          "data": {
+            "userId": "u-it-n",
+            "login": "it-n",
+            "role": "administrator",
+            "region": "north",
+            "csrfToken": "<token>"
+          }
+        }
+      }
+    },
+    {
+      "id": "session.get",
+      "method": "GET",
+      "path": "/session",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "own session",
+      "result": {
+        "userId": "string",
+        "login": "string",
+        "name": "string",
+        "role": "string",
+        "region": "string",
+        "landing": "string",
+        "capabilities": "array",
+        "csrfToken": "string"
+      },
+      "resultAt": "data",
+      "errors": [
+        "401 session_required",
+        "403 forbidden",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "session.logout",
+      "method": "DELETE",
+      "path": "/session",
+      "auth": "session",
+      "csrf": true,
+      "grant": null,
+      "scope": "own session",
+      "result": {},
+      "resultAt": "none",
+      "errors": [
+        "401 session_required",
+        "403 forbidden (CSRF)"
+      ]
+    },
+    {
+      "id": "demo-context",
+      "method": "GET",
+      "path": "/demo-context",
+      "auth": "public",
+      "csrf": false,
+      "grant": null,
+      "scope": "fixture only",
+      "result": {
+        "users": "array",
+        "passwordHint": "string",
+        "generatedAt": "string"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found (fixture absent)"
+      ]
+    },
+    {
+      "id": "brief",
+      "method": "GET",
+      "path": "/brief",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "role-dependent grants",
+      "query": {
+        "resource": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "generatedAt": "string",
+        "mode": "string",
+        "title": "string",
+        "subtitle": "string",
+        "narrative": "array",
+        "facts": "array",
+        "actions": "array",
+        "guidance": "array"
+      },
+      "resultAt": "data",
+      "errors": [
+        "401 session_required",
+        "403 forbidden",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "report-query",
+      "method": "POST",
+      "path": "/report-query",
+      "auth": "session",
+      "csrf": true,
+      "grant": null,
+      "scope": "report visibility follows the caller's grants",
+      "body": {
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "reportState": {
+          "type": "object",
+          "required": false
+        },
+        "period": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "result": {
+        "status": "string",
+        "kind": "string",
+        "resource": "string",
+        "title": "string",
+        "explanation": "string",
+        "answer": "string",
+        "factsLine": "string",
+        "columns": "array",
+        "rows": "array",
+        "totalRows": "integer",
+        "period": "object",
+        "generatedAt": "string",
+        "reportState": "object",
+        "actions": "array",
+        "question": "string (clarification only)",
+        "choices": "array (clarification only)"
+      },
+      "resultAt": "data",
+      "errors": [
+        "400 malformed_input (prompt required)",
+        "403 forbidden"
+      ],
+      "example": {
+        "resultNote": "clarification -> {status,kind,resource,question,choices,explanation}; report -> documented report fields"
+      }
+    },
+    {
+      "id": "reports-saved.list",
+      "method": "GET",
+      "path": "/reports-saved",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "own saved reports",
+      "result": {
+        "type": "array",
+        "item": "{title,reportState,prompt,savedAt}"
+      },
+      "resultAt": "data",
+      "errors": [
+        "401 session_required",
+        "403 forbidden",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "reports-saved.create",
+      "method": "POST",
+      "path": "/reports-saved",
+      "auth": "session",
+      "csrf": true,
+      "grant": null,
+      "scope": "own saved reports",
+      "body": {
+        "title": {
+          "type": "string",
+          "required": true
+        },
+        "reportState": {
+          "type": "object",
+          "required": true
+        },
+        "prompt": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "saved": "object",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "400 malformed_input (title/reportState required)",
+        "403 forbidden"
+      ]
+    },
+    {
+      "id": "today",
+      "method": "GET",
+      "path": "/today",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "own grants and assignments",
+      "result": {
+        "actor": "string",
+        "now": "string",
+        "dueReadings": "array",
+        "reminders": "array",
+        "allowedActions": "array"
+      },
+      "resultAt": "data",
+      "errors": [
+        "401 session_required",
+        "403 forbidden",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "branches.list",
+      "method": "GET",
+      "path": "/branches",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "facility-scoped visibility",
+      "query": {
+        "region": {
+          "type": "string",
+          "required": false
+        },
+        "type": {
+          "type": "string",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array of {id,region,type,status,version,name,address,areaM2,photoId}",
+        "nextCursor": "string|null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "401 session_required",
+        "403 forbidden",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "branches.get",
+      "method": "GET",
+      "path": "/branches/:id",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "requireFacilityScope",
+      "query": {
+        "effectiveOn": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "id": "string",
+        "region": "string",
+        "type": "string",
+        "status": "string",
+        "version": "integer",
+        "current": "object",
+        "versions": "array",
+        "meters": "array",
+        "work": "array",
+        "cases": "array",
+        "visitors": "array",
+        "applicability": "object",
+        "applicabilityDate": "string",
+        "tabs": "array",
+        "sourceRefs": "array"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found (facility outside scope)"
+      ],
+      "probe": {
+        "path": {
+          "id": "N-03"
+        }
+      }
+    },
+    {
+      "id": "branches.create",
+      "method": "POST",
+      "path": "/branches",
+      "auth": "session",
+      "csrf": true,
+      "grant": "branch.create",
+      "scope": "{region: body.region}",
+      "body": {
+        "region": {
+          "type": "string",
+          "required": true
+        },
+        "typeVersionId": {
+          "type": "string",
+          "required": true
+        },
+        "address": {
+          "type": "string",
+          "required": true
+        },
+        "areaM2": {
+          "type": "decimal-string",
+          "required": true
+        },
+        "floors": {
+          "type": "integer",
+          "required": true
+        },
+        "hours": {
+          "type": "object",
+          "required": true
+        },
+        "responsibleIds": {
+          "type": "array",
+          "required": false
+        },
+        "timeZone": {
+          "type": "string",
+          "required": true
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "required": true
+        },
+        "effectiveTo": {
+          "type": "string",
+          "required": false
+        },
+        "reason": {
+          "type": "string",
+          "required": true
+        },
+        "name": {
+          "type": "string",
+          "required": true
+        },
+        "climateBand": {
+          "type": "string",
+          "required": true
+        },
+        "customValues": {
+          "type": "object",
+          "required": false
+        },
+        "photoId": {
+          "type": "string",
+          "required": false,
+          "rejected": "attach the photo to the draft version after creation"
+        }
+      },
+      "result": {
+        "branchId": "string",
+        "draftId": "string",
+        "state": "draft"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "422 validation_failed",
+        "409 conflict",
+        "403 forbidden"
+      ],
+      "example": {
+        "actor": "manager-n",
+        "request": {
+          "region": "north",
+          "typeVersionId": "cv-branch-post-1",
+          "address": "ул. Пример, 1",
+          "areaM2": "90",
+          "floors": 1,
+          "hours": {
+            "mon": []
+          },
+          "timeZone": "Europe/Moscow",
+          "effectiveFrom": "2026-12-06",
+          "reason": "new branch",
+          "name": "ОПС Пример",
+          "climateBand": "Dfb"
+        },
+        "response": {
+          "data": {
+            "operationId": "op-1",
+            "entityId": "N-15",
+            "version": 1,
+            "result": {
+              "branchId": "N-15",
+              "draftId": "fv-...",
+              "state": "draft"
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "branches.version",
+      "method": "POST",
+      "path": "/branches/:id/version",
+      "auth": "session",
+      "csrf": true,
+      "grant": "branch.edit",
+      "scope": "{facilityId, region}",
+      "body": {
+        "region": {
+          "type": "string",
+          "required": false
+        },
+        "typeVersionId": {
+          "type": "string",
+          "required": true
+        },
+        "address": {
+          "type": "string",
+          "required": true
+        },
+        "areaM2": {
+          "type": "decimal-string",
+          "required": true
+        },
+        "floors": {
+          "type": "integer",
+          "required": true
+        },
+        "hours": {
+          "type": "object",
+          "required": true
+        },
+        "responsibleIds": {
+          "type": "array",
+          "required": false
+        },
+        "photoId": {
+          "type": "string",
+          "required": false
+        },
+        "timeZone": {
+          "type": "string",
+          "required": true
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "required": true
+        },
+        "effectiveTo": {
+          "type": "string",
+          "required": false
+        },
+        "reason": {
+          "type": "string",
+          "required": true
+        },
+        "name": {
+          "type": "string",
+          "required": true
+        },
+        "climateBand": {
+          "type": "string",
+          "required": true
+        },
+        "customValues": {
+          "type": "object",
+          "required": false
+        },
+        "draftId": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "draftId": "string",
+        "state": "draft"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "422 validation_failed",
+        "409 conflict",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "N-03"
+        }
+      }
+    },
+    {
+      "id": "branches.publish",
+      "method": "POST",
+      "path": "/branches/:id/publish",
+      "auth": "session",
+      "csrf": true,
+      "grant": "branch.publish",
+      "scope": "{facilityId, region}",
+      "body": {
+        "draftId": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "approvedVersionId": "string",
+        "state": "published"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "N-03"
+        }
+      },
+      "example": {
+        "actor": "regional-n",
+        "request": {
+          "draftId": "fv-N-03-2"
+        },
+        "response": {
+          "data": {
+            "operationId": "op-4",
+            "entityId": "N-03",
+            "version": 2,
+            "result": {
+              "approvedVersionId": "fv-N-03-2",
+              "state": "published"
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "branches.visitors",
+      "method": "POST",
+      "path": "/branches/:id/visitors",
+      "auth": "session",
+      "csrf": true,
+      "grant": "visitors.write",
+      "scope": "{facilityId, region}",
+      "body": {
+        "periodFrom": {
+          "type": "string",
+          "required": true
+        },
+        "periodTo": {
+          "type": "string",
+          "required": true
+        },
+        "count": {
+          "type": "integer|null",
+          "required": true
+        },
+        "reason": {
+          "type": "string",
+          "required": false
+        },
+        "evidenceIds": {
+          "type": "array",
+          "required": false
+        }
+      },
+      "result": {
+        "visitorsId": "string"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "422 validation_failed",
+        "409 conflict",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "N-03"
+        }
+      }
+    },
+    {
+      "id": "evidence.create",
+      "method": "POST",
+      "path": "/evidence",
+      "auth": "session",
+      "csrf": true,
+      "grant": "evidence.write",
+      "scope": "derived from parent kind and claims scope",
+      "body": {
+        "parentKind": {
+          "type": "string",
+          "required": true
+        },
+        "parentId": {
+          "type": "string",
+          "required": true
+        },
+        "kind": {
+          "type": "string",
+          "required": true
+        },
+        "date": {
+          "type": "string",
+          "required": true
+        },
+        "fileName": {
+          "type": "string",
+          "required": true
+        },
+        "mime": {
+          "type": "string",
+          "required": true
+        },
+        "base64": {
+          "type": "string",
+          "required": true
+        },
+        "signer": {
+          "type": "string",
+          "required": false
+        },
+        "documentRef": {
+          "type": "string",
+          "required": false
+        },
+        "scope": {
+          "type": "object",
+          "required": false
+        },
+        "claims": {
+          "type": "array",
+          "required": false
+        }
+      },
+      "result": {
+        "evidenceId": "string",
+        "digest": "string"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "422 validation_failed",
+        "403 forbidden"
+      ]
+    },
+    {
+      "id": "evidence.get",
+      "method": "GET",
+      "path": "/evidence/:id",
+      "auth": "session",
+      "csrf": false,
+      "grant": "evidence.read",
+      "scope": "evidence scope and parent authorization",
+      "query": {
+        "download": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "id": "string",
+        "parentKind": "string",
+        "parentId": "string",
+        "kind": "string",
+        "date": "string",
+        "fileName": "string",
+        "mime": "string",
+        "digest": "string",
+        "signer": "string|null",
+        "documentRef": "string|null",
+        "claims": "array",
+        "reviewedBy": "string|null",
+        "reviewedAt": "string|null"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found (out of scope)"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      },
+      "example": {
+        "note": "download=1 or /download returns the raw bytes with the stored MIME type"
+      }
+    },
+    {
+      "id": "evidence.download",
+      "method": "GET",
+      "path": "/evidence/:id/download",
+      "auth": "session",
+      "csrf": false,
+      "grant": "evidence.read",
+      "scope": "evidence scope and parent authorization",
+      "result": {
+        "type": "binary",
+        "mime": "stored evidence MIME type"
+      },
+      "resultAt": "none",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "meters.create",
+      "method": "POST",
+      "path": "/meters",
+      "auth": "session",
+      "csrf": true,
+      "grant": "meter.manage",
+      "scope": "{facilityId, region}",
+      "body": {
+        "facilityId": {
+          "type": "string",
+          "required": true
+        },
+        "accountId": {
+          "type": "string",
+          "required": false
+        },
+        "resource": {
+          "type": "string",
+          "required": true
+        },
+        "register": {
+          "type": "string",
+          "required": true
+        },
+        "unit": {
+          "type": "string",
+          "required": true
+        },
+        "boundary": {
+          "type": "string",
+          "required": true
+        },
+        "verificationDue": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "meterId": "string",
+        "state": "active"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "422 validation_failed",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "meters.segments.list",
+      "method": "GET",
+      "path": "/meters/:id/segments",
+      "auth": "session",
+      "csrf": false,
+      "grant": "meter read (mayReadMeter)",
+      "scope": null,
+      "query": {
+        "revision": {
+          "type": "string",
+          "required": false
+        },
+        "asOf": {
+          "type": "string",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array",
+        "nextCursor": "string|null",
+        "total": "integer",
+        "revision": "integer",
+        "retirement": "object|null"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "m-n03-water"
+        }
+      }
+    },
+    {
+      "id": "meters.retire",
+      "method": "POST",
+      "path": "/meters/:id/retire",
+      "auth": "session",
+      "csrf": true,
+      "grant": "meter.manage",
+      "scope": "{region, facilityId, accountId, resource}",
+      "body": {
+        "reason": {
+          "type": "string",
+          "required": true
+        },
+        "closingEvidenceId": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "state": "retired",
+        "effectiveAt": "string",
+        "effectiveDate": "string",
+        "segmentId": "string|null",
+        "finalReadingId": "string|null",
+        "finalObservedAt": "string|null",
+        "finalValue": "string|null",
+        "closingEvidenceId": "string|null",
+        "reason": "string"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "m-n03-water"
+        }
+      }
+    },
+    {
+      "id": "meters.segments.create",
+      "method": "POST",
+      "path": "/meters/:id/segments",
+      "auth": "session",
+      "csrf": true,
+      "grant": "meter.manage",
+      "scope": "{region, facilityId, accountId, resource}",
+      "body": {
+        "from": {
+          "type": "string",
+          "required": true
+        },
+        "to": {
+          "type": "string",
+          "required": false
+        },
+        "factor": {
+          "type": "decimal-string",
+          "required": true
+        },
+        "rolloverModulus": {
+          "type": "decimal-string",
+          "required": false
+        },
+        "closingEvidenceId": {
+          "type": "string",
+          "required": false
+        },
+        "openingEvidenceId": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "segmentId": "string",
+        "state": "active"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "m-n03-water"
+        }
+      }
+    },
+    {
+      "id": "meters.readings.list",
+      "method": "GET",
+      "path": "/meters/:id/readings",
+      "auth": "session",
+      "csrf": false,
+      "grant": "meter read (mayReadMeter)",
+      "scope": null,
+      "query": {
+        "revision": {
+          "type": "string",
+          "required": false
+        },
+        "asOf": {
+          "type": "string",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array of reading rows",
+        "nextCursor": "string|null",
+        "total": "integer",
+        "revision": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "m-n03-water"
+        }
+      }
+    },
+    {
+      "id": "meters.readings.preview",
+      "method": "POST",
+      "path": "/meters/:id/preview",
+      "auth": "session",
+      "csrf": true,
+      "grant": "reading.submit",
+      "scope": "{facilityId, region, accountId, resource}",
+      "body": {
+        "register": {
+          "type": "string",
+          "required": true
+        },
+        "observedAt": {
+          "type": "string",
+          "required": true
+        },
+        "value": {
+          "type": "decimal-string",
+          "required": true
+        },
+        "unit": {
+          "type": "string",
+          "required": true
+        },
+        "source": {
+          "type": "string",
+          "required": true
+        },
+        "evidenceIds": {
+          "type": "array",
+          "required": false
+        },
+        "supersedesId": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "valid": "boolean",
+        "holdCode": "string|null",
+        "priorValue": "string|null",
+        "priorReadingId": "string|null",
+        "delta": "string|null",
+        "unit": "string",
+        "projectedCostK": "integer|null",
+        "costEstimate": "object",
+        "duplicateReadingId": "string|null"
+      },
+      "resultAt": "data",
+      "errors": [
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "m-n03-water"
+        }
+      },
+      "example": {
+        "note": "requires operationId and expectedVersion in the body; read-only"
+      }
+    },
+    {
+      "id": "meters.readings.create",
+      "method": "POST",
+      "path": "/meters/:id/readings",
+      "auth": "session",
+      "csrf": true,
+      "grant": "reading.submit",
+      "scope": "{facilityId, region, accountId, resource}",
+      "body": {
+        "register": {
+          "type": "string",
+          "required": true
+        },
+        "observedAt": {
+          "type": "string",
+          "required": true
+        },
+        "value": {
+          "type": "decimal-string",
+          "required": true
+        },
+        "unit": {
+          "type": "string",
+          "required": true
+        },
+        "source": {
+          "type": "string",
+          "required": true
+        },
+        "evidenceIds": {
+          "type": "array",
+          "required": false
+        },
+        "supersedesId": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "readingId": "string",
+        "status": "string",
+        "duplicate": "boolean",
+        "priorValue": "string|null",
+        "delta": "string|null",
+        "projectedCostK": "integer|null",
+        "costEstimate": "object",
+        "holdCode": "string|null"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "m-n03-water"
+        }
+      },
+      "example": {
+        "actor": "employee-n",
+        "request": {
+          "register": "water",
+          "observedAt": "2026-12-06T09:00:00.000Z",
+          "value": "1200",
+          "unit": "m3",
+          "source": "manual",
+          "evidenceIds": []
+        },
+        "response": {
+          "data": {
+            "operationId": "op-5",
+            "entityId": "r-...",
+            "version": 1,
+            "result": {
+              "readingId": "r-...",
+              "status": "accepted",
+              "duplicate": false,
+              "priorValue": "1180",
+              "delta": "20",
+              "projectedCostK": null,
+              "costEstimate": {
+                "status": "unpriced",
+                "reason": "tariff_missing"
+              },
+              "holdCode": null
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "imports.create",
+      "method": "POST",
+      "path": "/imports",
+      "auth": "session",
+      "csrf": true,
+      "grant": "import.write",
+      "scope": "{region: user.region}",
+      "body": {
+        "fileName": {
+          "type": "string",
+          "required": true
+        },
+        "csvText": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "batchId": "string",
+        "digest": "string",
+        "rows": "array",
+        "revision": "integer"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "422 validation_failed",
+        "403 forbidden"
+      ]
+    },
+    {
+      "id": "imports.get",
+      "method": "GET",
+      "path": "/imports/:id",
+      "auth": "session",
+      "csrf": false,
+      "grant": "owner only",
+      "scope": null,
+      "result": {
+        "id": "string",
+        "fileName": "string",
+        "digest": "string",
+        "status": "string",
+        "revision": "integer",
+        "version": "integer",
+        "rows": "array",
+        "counts": "object|null"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "imports.commit",
+      "method": "POST",
+      "path": "/imports/:id/commit",
+      "auth": "session",
+      "csrf": true,
+      "grant": "import.write",
+      "scope": "{region: user.region}",
+      "body": {
+        "digest": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "counts": "object",
+        "readingIds": "array",
+        "digest": "string"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "accounts.create",
+      "method": "POST",
+      "path": "/accounts",
+      "auth": "session",
+      "csrf": true,
+      "grant": "account.create",
+      "scope": "{region: facility.region, facilityId, resource}",
+      "body": {
+        "facilityId": {
+          "type": "string",
+          "required": true
+        },
+        "resource": {
+          "type": "string",
+          "required": true
+        },
+        "supplier": {
+          "type": "string",
+          "required": true
+        },
+        "contract": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "accountId": "string"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict (expectedVersion must be 0)",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "example": {
+        "actor": "ops-n",
+        "request": {
+          "facilityId": "N-03",
+          "resource": "water",
+          "supplier": "Водоканал",
+          "contract": "Д-2026/17"
+        },
+        "response": {
+          "data": {
+            "operationId": "op-2",
+            "entityId": "acct-...",
+            "version": 1,
+            "result": {
+              "accountId": "acct-..."
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "accounts.list",
+      "method": "GET",
+      "path": "/accounts",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "mayReadAccountMetadata per row",
+      "query": {
+        "facilityId": {
+          "type": "string",
+          "required": false
+        },
+        "resource": {
+          "type": "string",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array of {id,facilityId,resource,supplier,contract,state,version}",
+        "nextCursor": "string|null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "401 session_required",
+        "403 forbidden",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "accounts.get",
+      "method": "GET",
+      "path": "/accounts/:id",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "requireAccountScope + metadata read",
+      "result": {
+        "id": "string",
+        "facility_id": "string",
+        "resource": "string",
+        "supplier": "string",
+        "contract": "string",
+        "state": "string",
+        "version": "integer",
+        "created_at": "string"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "accounts.invoices.list",
+      "method": "GET",
+      "path": "/accounts/:id/invoices",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "requireAccountScope + metadata read",
+      "query": {
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array of {id,periodFrom,periodTo,invoiceNumber,status,version}",
+        "nextCursor": "string|null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "P1"
+        }
+      }
+    },
+    {
+      "id": "accounts.invoices.create",
+      "method": "POST",
+      "path": "/accounts/:id/invoices",
+      "auth": "session",
+      "csrf": true,
+      "grant": "reading.submit",
+      "scope": "{accountId, facilityId, region, resource}",
+      "body": {
+        "periodFrom": {
+          "type": "string",
+          "required": true
+        },
+        "periodTo": {
+          "type": "string",
+          "required": true
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "required": true
+        },
+        "evidenceId": {
+          "type": "string",
+          "required": false
+        },
+        "lines": {
+          "type": "array",
+          "required": true,
+          "item": "{lineKey, quantity, unit, amountK integer, intervalRefs?, priorAppliedCorrections?, component?}"
+        }
+      },
+      "result": {
+        "invoiceId": "string",
+        "state": "received"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "P1"
+        }
+      },
+      "example": {
+        "actor": "maker-n",
+        "request": {
+          "periodFrom": "2026-11-01",
+          "periodTo": "2026-12-01",
+          "invoiceNumber": "INV-2026-11",
+          "lines": [
+            {
+              "lineKey": "energy",
+              "quantity": "12",
+              "unit": "m3",
+              "amountK": 54000
+            }
+          ]
+        },
+        "response": {
+          "data": {
+            "operationId": "op-11",
+            "entityId": "inv-...",
+            "version": 1,
+            "result": {
+              "invoiceId": "inv-...",
+              "state": "received"
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "settlement-groups.get",
+      "method": "GET",
+      "path": "/settlement-groups/:id",
+      "auth": "session",
+      "csrf": false,
+      "grant": "accounts.read + finance.packet.read per invoice",
+      "scope": null,
+      "result": {
+        "group": "string",
+        "rows": "array",
+        "riderComparison": "object",
+        "totals": "object",
+        "unit": "string",
+        "provenance": "string"
+      },
+      "resultAt": "data",
+      "errors": [
+        "403 forbidden",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "C01"
+        }
+      }
+    },
+    {
+      "id": "invoices.get",
+      "method": "GET",
+      "path": "/invoices/:id",
+      "auth": "session",
+      "csrf": false,
+      "grant": "accounts.read for permitted payers",
+      "scope": null,
+      "query": {
+        "revision": {
+          "type": "string",
+          "required": false
+        },
+        "asOf": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "invoiceId": "string",
+        "accountId": "string",
+        "periodFrom": "string",
+        "periodTo": "string",
+        "reproductionState": "string",
+        "status": "string",
+        "version": "integer",
+        "revision": "integer",
+        "allocations": "object",
+        "entries": "array",
+        "rejections": "array"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "accounts.terms.create",
+      "method": "POST",
+      "path": "/accounts/:id/terms",
+      "auth": "session",
+      "csrf": true,
+      "grant": "terms.write",
+      "scope": "{region, accountId, facilityId, resource}",
+      "body": {
+        "kind": {
+          "type": "string",
+          "required": true
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "required": true
+        },
+        "effectiveTo": {
+          "type": "string",
+          "required": false
+        },
+        "evidenceIds": {
+          "type": "array",
+          "required": true
+        },
+        "terms": {
+          "type": "object",
+          "required": true
+        },
+        "reason": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "draftId": "string",
+        "state": "draft"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "P1"
+        }
+      }
+    },
+    {
+      "id": "accounts.terms.publish",
+      "method": "POST",
+      "path": "/accounts/:id/terms/publish",
+      "auth": "session",
+      "csrf": true,
+      "grant": "terms.publish",
+      "scope": "{region, accountId, facilityId, resource}",
+      "body": {
+        "draftId": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "termsVersionId": "string",
+        "state": "published"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "403 forbidden (independent reviewer)",
+        "409 conflict",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "P1"
+        }
+      }
+    },
+    {
+      "id": "accounts.terms.list",
+      "method": "GET",
+      "path": "/accounts/:id/terms",
+      "auth": "session",
+      "csrf": false,
+      "grant": "accounts.read for both payers",
+      "scope": null,
+      "query": {
+        "kind": {
+          "type": "string",
+          "required": false,
+          "enum": "rights|tariff"
+        },
+        "effectiveOn": {
+          "type": "string",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array",
+        "nextCursor": "string|null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "P1"
+        }
+      }
+    },
+    {
+      "id": "accounts.tariffs.list",
+      "method": "GET",
+      "path": "/accounts/:id/tariffs",
+      "auth": "session",
+      "csrf": false,
+      "grant": "accounts.read for both payers",
+      "scope": null,
+      "query": {
+        "effectiveOn": {
+          "type": "string",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array",
+        "nextCursor": "string|null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "P1"
+        }
+      }
+    },
+    {
+      "id": "accounts.compare",
+      "method": "GET",
+      "path": "/accounts/:id/compare",
+      "auth": "session",
+      "csrf": false,
+      "grant": "accounts.read for both payers",
+      "scope": null,
+      "query": {
+        "mode": {
+          "type": "string",
+          "required": false
+        },
+        "alternativeId": {
+          "type": "string",
+          "required": false
+        },
+        "periodFrom": {
+          "type": "string",
+          "required": false
+        },
+        "periodTo": {
+          "type": "string",
+          "required": false
+        },
+        "nightShare": {
+          "type": "string",
+          "required": false
+        },
+        "flatRate": {
+          "type": "string",
+          "required": false
+        },
+        "dayRate": {
+          "type": "string",
+          "required": false
+        },
+        "nightRate": {
+          "type": "string",
+          "required": false
+        },
+        "capacityRate": {
+          "type": "string",
+          "required": false
+        },
+        "energySpread": {
+          "type": "string",
+          "required": false
+        },
+        "billedKw": {
+          "type": "string",
+          "required": false
+        },
+        "annualKwh": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "mode": "string",
+        "invoiceId": "string",
+        "currentK": "integer|null",
+        "alternativeK": "integer|null",
+        "deltaK": "integer|null",
+        "signedAdjustmentK": "integer|null",
+        "futureSameUseK": "integer|null",
+        "physicalChange": "object",
+        "eligibilityGates": "array",
+        "components": "object",
+        "sourceRefs": "array",
+        "night": "object",
+        "capacity": "object"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "P1"
+        }
+      },
+      "example": {
+        "resultNote": "mode=lab -> {mode,synthetic,proposalEligibility,night,capacity,sourceRefs}"
+      }
+    },
+    {
+      "id": "adjustments.create",
+      "method": "POST",
+      "path": "/adjustments",
+      "auth": "session",
+      "csrf": true,
+      "grant": "finance.propose",
+      "scope": "financeScope(line, body.payer)",
+      "body": {
+        "invoiceLineId": {
+          "type": "string",
+          "required": true
+        },
+        "payer": {
+          "type": "string",
+          "required": true
+        },
+        "amountK": {
+          "type": "integer",
+          "required": true
+        },
+        "evidenceIds": {
+          "type": "array",
+          "required": true
+        },
+        "reason": {
+          "type": "string",
+          "required": true
+        },
+        "reversesEntryId": {
+          "type": "string",
+          "required": false
+        },
+        "caseId": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "adjustmentId": "string",
+        "state": "proposed"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "403 forbidden",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "example": {
+        "actor": "maker-n",
+        "request": {
+          "invoiceLineId": "il-P1-...",
+          "payer": "post",
+          "amountK": 1000,
+          "evidenceIds": [
+            "ev-..."
+          ],
+          "reason": "signed correction"
+        },
+        "response": {
+          "data": {
+            "operationId": "op-6",
+            "entityId": "adj-...",
+            "version": 1,
+            "result": {
+              "adjustmentId": "adj-...",
+              "state": "proposed"
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "adjustments.get",
+      "method": "GET",
+      "path": "/adjustments/:id",
+      "auth": "session",
+      "csrf": false,
+      "grant": "accounts.read for the adjustment payer",
+      "scope": null,
+      "result": {
+        "id": "string",
+        "version": "integer",
+        "case_id": "string|null",
+        "invoice_line_id": "string",
+        "payer": "string",
+        "amount_k": "integer",
+        "reason": "string",
+        "state": "string",
+        "evidenceIds": "array",
+        "approval": "object|null",
+        "entries": "array"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "adjustments.approve",
+      "method": "POST",
+      "path": "/adjustments/:id/approve",
+      "auth": "session",
+      "csrf": true,
+      "grant": "finance.approve",
+      "scope": "financeScope(line, adjustment.payer)",
+      "body": {
+        "evidenceIds": {
+          "type": "array",
+          "required": true
+        },
+        "reason": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "approvalId": "string",
+        "state": "approved"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "403 forbidden (maker cannot approve)",
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "adjustments.post",
+      "method": "POST",
+      "path": "/adjustments/:id/post",
+      "auth": "session",
+      "csrf": true,
+      "grant": "finance.post",
+      "scope": "financeScope(line, adjustment.payer)",
+      "body": {
+        "approvalId": {
+          "type": "string",
+          "required": true
+        },
+        "settlementEvidenceId": {
+          "type": "string",
+          "required": false
+        },
+        "documentLineKey": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "entryId": "string",
+        "payer": "string",
+        "amountK": "integer",
+        "settledK": "integer",
+        "costK": "integer",
+        "netK": "integer"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "403 forbidden",
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "adjustments.action",
+      "method": "POST",
+      "path": "/adjustments/:id/action",
+      "auth": "session",
+      "csrf": true,
+      "grant": "finance.approve",
+      "scope": "financeScope(line, adjustment.payer)",
+      "body": {
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": "dispute|resume"
+        },
+        "reason": {
+          "type": "string",
+          "required": true
+        },
+        "evidenceIds": {
+          "type": "array",
+          "required": false
+        }
+      },
+      "result": {
+        "state": "string"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "cases.create",
+      "method": "POST",
+      "path": "/cases",
+      "auth": "session",
+      "csrf": true,
+      "grant": "case.manage",
+      "scope": "{region: user.region}",
+      "body": {
+        "invoiceId": {
+          "type": "string",
+          "required": true
+        },
+        "compareInvoiceId": {
+          "type": "string",
+          "required": false
+        },
+        "ownerId": {
+          "type": "string",
+          "required": false
+        },
+        "dueAt": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "caseId": "string",
+        "status": "string"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "403 forbidden",
+        "422 validation_failed",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "cases.get",
+      "method": "GET",
+      "path": "/cases/:id",
+      "auth": "session",
+      "csrf": false,
+      "grant": "case.manage/case.refer/triage.read/explain.read",
+      "scope": null,
+      "result": {
+        "id": "string",
+        "version": "integer",
+        "facilityId": "string",
+        "facilityName": "string|null",
+        "accountId": "string",
+        "invoiceId": "string",
+        "compareInvoiceId": "string|null",
+        "resource": "string",
+        "periodFrom": "string",
+        "periodTo": "string",
+        "status": "string",
+        "disposition": "string|null",
+        "payer": "string",
+        "deltaK": "integer|null",
+        "ownerId": "string|null",
+        "ownerName": "string|null",
+        "dueAt": "string|null",
+        "work": "array",
+        "evidence": "array",
+        "physicalQuantity": "string|null",
+        "recommendation": "object|null",
+        "allowedActions": "array",
+        "buckets": "array",
+        "candidates": "array",
+        "nextAction": "object",
+        "gates": "array",
+        "sourceRefs": "array"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "cases.action",
+      "method": "POST",
+      "path": "/cases/:id/action",
+      "auth": "session",
+      "csrf": true,
+      "grant": "case.refer for refer, case.manage otherwise",
+      "scope": "{facilityId, region, accountId, resource}",
+      "body": {
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": "assign|triage|request_evidence|attach_evidence|propose|approve|refer|escalate|abandon|close"
+        },
+        "reason": {
+          "type": "string",
+          "required": false
+        },
+        "evidenceIds": {
+          "type": "array",
+          "required": false
+        },
+        "disposition": {
+          "type": "string",
+          "required": false,
+          "enum": "adjust|tariff|physical|decline"
+        },
+        "recipientId": {
+          "type": "string",
+          "required": false
+        },
+        "workId": {
+          "type": "string",
+          "required": false
+        },
+        "compareInvoiceId": {
+          "type": "string",
+          "required": false
+        },
+        "ownerId": {
+          "type": "string",
+          "required": false
+        },
+        "dueAt": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "state": "string",
+        "disposition": "string|null",
+        "gates": "array",
+        "referralId": "string|null"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      },
+      "example": {
+        "actor": "manager-n",
+        "request": {
+          "action": "triage",
+          "reason": "queue review"
+        },
+        "response": {
+          "data": {
+            "operationId": "op-7",
+            "entityId": "case-...",
+            "version": 2,
+            "result": {
+              "state": "triage",
+              "disposition": null,
+              "gates": [],
+              "referralId": null
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cases.referrals.get",
+      "method": "GET",
+      "path": "/cases/:id/referrals/:referralId",
+      "auth": "session",
+      "csrf": false,
+      "grant": "mayReadCase",
+      "scope": null,
+      "result": {
+        "id": "string",
+        "caseId": "string",
+        "payer": "landlord",
+        "recipientId": "string",
+        "evidenceId": "string",
+        "actorId": "string",
+        "createdAt": "string",
+        "amountK": "integer|null"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x",
+          "referralId": "y"
+        }
+      }
+    },
+    {
+      "id": "explain",
+      "method": "POST",
+      "path": "/explain",
+      "auth": "session",
+      "csrf": true,
+      "grant": "explain.read",
+      "scope": "{facilityId, region, resource}",
+      "body": {
+        "facilityId": {
+          "type": "string",
+          "required": true
+        },
+        "resource": {
+          "type": "string",
+          "required": true
+        },
+        "periodFrom": {
+          "type": "string",
+          "required": true
+        },
+        "periodTo": {
+          "type": "string",
+          "required": true
+        },
+        "asOf": {
+          "type": "string",
+          "required": false
+        },
+        "intent": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "state": "string",
+        "version": "integer",
+        "revision": "integer",
+        "asOf": "string|null",
+        "physicalQuantity": "string|null",
+        "deltaK": "integer|null",
+        "buckets": "array",
+        "candidates": "array",
+        "check": "object|null",
+        "payer": "string|null",
+        "nextAction": "object",
+        "available": "array",
+        "sourceRefs": "array"
+      },
+      "resultAt": "data",
+      "errors": [
+        "403 forbidden",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "example": {
+        "resultNote": "insufficient -> {state,candidates,check,payer,nextAction,available,sourceRefs}; case -> {state,version,revision,asOf,physicalQuantity,deltaK,buckets,candidates,check,payer,nextAction,available,sourceRefs}"
+      }
+    },
+    {
+      "id": "work.create",
+      "method": "POST",
+      "path": "/work",
+      "auth": "session",
+      "csrf": true,
+      "grant": "work.create",
+      "scope": "{facilityId, region}",
+      "body": {
+        "facilityId": {
+          "type": "string",
+          "required": true
+        },
+        "typeVersionId": {
+          "type": "string",
+          "required": true
+        },
+        "equipmentId": {
+          "type": "string",
+          "required": false
+        },
+        "caseId": {
+          "type": "string",
+          "required": false
+        },
+        "teamId": {
+          "type": "string",
+          "required": true
+        },
+        "assigneeId": {
+          "type": "string",
+          "required": false
+        },
+        "scheduledAt": {
+          "type": "string",
+          "required": true
+        },
+        "dueAt": {
+          "type": "string",
+          "required": true
+        },
+        "minutes": {
+          "type": "integer",
+          "required": true
+        },
+        "skill": {
+          "type": "string",
+          "required": true
+        },
+        "mandatoryReason": {
+          "type": "string",
+          "required": false
+        },
+        "customValues": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "result": {
+        "workId": "string",
+        "state": "planned"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "example": {
+        "actor": "manager-n",
+        "request": {
+          "facilityId": "N-03",
+          "typeVersionId": "cv-work-repair-1",
+          "teamId": "team-north",
+          "scheduledAt": "2026-12-06T10:00:00.000Z",
+          "dueAt": "2026-12-06T12:00:00.000Z",
+          "minutes": 120,
+          "skill": "plumbing"
+        },
+        "response": {
+          "data": {
+            "operationId": "op-8",
+            "entityId": "work-...",
+            "version": 1,
+            "result": {
+              "workId": "work-...",
+              "state": "planned"
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "work.list",
+      "method": "GET",
+      "path": "/work",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "facility-scoped visibility",
+      "query": {
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array of {id,version,facilityId,typeVersionId,teamId,assigneeId,scheduledAt,dueAt,minutes,skill,mandatoryReason,state}",
+        "nextCursor": "string|null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "401 session_required",
+        "403 forbidden",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "work.get",
+      "method": "GET",
+      "path": "/work/:id",
+      "auth": "session",
+      "csrf": false,
+      "grant": "requireFacilityScope",
+      "scope": null,
+      "result": {
+        "id": "string",
+        "version": "integer",
+        "facility_id": "string",
+        "type_version_id": "string",
+        "state": "string",
+        "customValues": "object",
+        "journal": "array",
+        "verification": "object|null",
+        "measurement": "object|null"
+      },
+      "resultAt": "data",
+      "errors": [
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "work.measurement",
+      "method": "POST",
+      "path": "/work/:id/measurement",
+      "auth": "session",
+      "csrf": true,
+      "grant": "work.review",
+      "scope": "{facilityId, region, accountId, resource}",
+      "body": {
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": "approve|admit"
+        },
+        "evidenceIds": {
+          "type": "array",
+          "required": true
+        }
+      },
+      "result": {
+        "protocol": "object",
+        "phase": "string",
+        "admitted": "integer",
+        "total": "integer"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      },
+      "example": {
+        "resultNote": "approve -> {protocol}; admit -> {phase,admitted,total}"
+      }
+    },
+    {
+      "id": "work.action",
+      "method": "POST",
+      "path": "/work/:id/action",
+      "auth": "session",
+      "csrf": true,
+      "grant": "work.acknowledge|work.complete|work.schedule|work.review|work.verify per action",
+      "scope": "{facilityId, region} plus measurement scope for verify",
+      "body": {
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": "schedule|acknowledge|complete|review|verify"
+        },
+        "reason": {
+          "type": "string",
+          "required": false
+        },
+        "evidenceIds": {
+          "type": "array",
+          "required": false
+        },
+        "scheduledAt": {
+          "type": "string",
+          "required": false
+        },
+        "assigneeId": {
+          "type": "string",
+          "required": false
+        },
+        "verificationInputs": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "result": {
+        "state": "string",
+        "verification": "object|null"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "403 forbidden",
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "work-options",
+      "method": "GET",
+      "path": "/work-options",
+      "auth": "session",
+      "csrf": false,
+      "grant": "work.create",
+      "scope": "{region: user.region}",
+      "result": {
+        "types": "array",
+        "assignees": "array",
+        "teams": "array",
+        "defaults": "object",
+        "generatedAt": "string"
+      },
+      "resultAt": "data",
+      "errors": [
+        "403 forbidden"
+      ]
+    },
+    {
+      "id": "workload",
+      "method": "GET",
+      "path": "/workload",
+      "auth": "session",
+      "csrf": false,
+      "grant": "workload.read",
+      "scope": "{region: user.region}",
+      "result": {
+        "items": "array of {teamId,plannedMinutes,overdue,skills}",
+        "nextCursor": "null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "403 forbidden"
+      ]
+    },
+    {
+      "id": "triage",
+      "method": "GET",
+      "path": "/triage",
+      "auth": "session",
+      "csrf": false,
+      "grant": "triage.read or case.manage or triage.queue.read",
+      "scope": "region and facility/case scope",
+      "result": {
+        "items": "array of {caseId,facilityId,deltaK,payer,status,canOpen,score,mandatory,nextCheckCostK}",
+        "mandatory": "array",
+        "nextCursor": "null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "403 forbidden"
+      ]
+    },
+    {
+      "id": "network",
+      "method": "GET",
+      "path": "/network",
+      "auth": "session",
+      "csrf": false,
+      "grant": "network.read",
+      "scope": "{region, resource}",
+      "query": {
+        "region": {
+          "type": "string",
+          "required": false
+        },
+        "resource": {
+          "type": "string",
+          "required": false
+        },
+        "periodFrom": {
+          "type": "string",
+          "required": false
+        },
+        "periodTo": {
+          "type": "string",
+          "required": false
+        },
+        "compareFrom": {
+          "type": "string",
+          "required": false
+        },
+        "compareTo": {
+          "type": "string",
+          "required": false
+        },
+        "type": {
+          "type": "string",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        },
+        "all": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array",
+        "nextCursor": "string|null",
+        "total": "integer",
+        "context": "object",
+        "coverage": "object",
+        "totals": "object"
+      },
+      "resultAt": "data",
+      "errors": [
+        "403 forbidden",
+        "422 validation_failed"
+      ]
+    },
+    {
+      "id": "evidence-replays.get",
+      "method": "GET",
+      "path": "/evidence-replays/:dataset",
+      "auth": "session",
+      "csrf": false,
+      "grant": "replay.read",
+      "scope": "{region: user.region}",
+      "result": {
+        "dataset": "string",
+        "fixtureId": "string",
+        "sourcePath": "string",
+        "sourceDigest": "string",
+        "rows": "array",
+        "packetSummaries": "array",
+        "totals": "object"
+      },
+      "resultAt": "data",
+      "errors": [
+        "403 forbidden",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "dataset": "primary"
+        }
+      }
+    },
+    {
+      "id": "config.list",
+      "method": "GET",
+      "path": "/config",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "any authenticated session; drafts only for config.write",
+      "query": {
+        "revision": {
+          "type": "string",
+          "required": false
+        },
+        "asOf": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "versions": "array",
+        "revision": "integer",
+        "selectionDate": "string",
+        "drafts": "array"
+      },
+      "resultAt": "data",
+      "errors": [
+        "401 session_required",
+        "403 forbidden",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "config.create",
+      "method": "POST",
+      "path": "/config",
+      "auth": "session",
+      "csrf": true,
+      "grant": "config.write",
+      "scope": "{region: user.region}",
+      "body": {
+        "kind": {
+          "type": "string",
+          "required": true
+        },
+        "key": {
+          "type": "string",
+          "required": true
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "required": true
+        },
+        "effectiveTo": {
+          "type": "string",
+          "required": false
+        },
+        "definition": {
+          "type": "object",
+          "required": true
+        },
+        "reason": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "draftId": "string",
+        "state": "draft"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "422 validation_failed",
+        "403 forbidden"
+      ],
+      "example": {
+        "actor": "it-n",
+        "request": {
+          "kind": "equipment",
+          "key": "submeter",
+          "label": "Субучётчик",
+          "effectiveFrom": "2026-12-06",
+          "definition": {
+            "target": "equipment",
+            "type": "object",
+            "fields": []
+          },
+          "reason": "new equipment type"
+        },
+        "response": {
+          "data": {
+            "operationId": "op-3",
+            "entityId": "cfgd-...",
+            "version": 1,
+            "result": {
+              "draftId": "cfgd-...",
+              "state": "draft"
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "config.action",
+      "method": "POST",
+      "path": "/config/:id/action",
+      "auth": "session",
+      "csrf": true,
+      "grant": "config.write for preview; config.publish for publish/retire",
+      "scope": "{region: user.region}",
+      "body": {
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": "preview|publish|retire"
+        },
+        "previewHash": {
+          "type": "string",
+          "required": false
+        },
+        "reason": {
+          "type": "string",
+          "required": false
+        },
+        "predecessorId": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "previewHash": "string (preview)",
+        "state": "published|retired",
+        "configVersionId": "string (publish)",
+        "predecessorId": "string|null (publish)"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "409 conflict",
+        "422 validation_failed",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      },
+      "example": {
+        "resultNote": "preview -> {previewHash,state}; publish -> {configVersionId,predecessorId,state}; retire -> {state}"
+      }
+    },
+    {
+      "id": "equipment.list",
+      "method": "GET",
+      "path": "/equipment",
+      "auth": "session",
+      "csrf": false,
+      "grant": null,
+      "scope": "facility-scoped visibility",
+      "query": {
+        "facilityId": {
+          "type": "string",
+          "required": false
+        },
+        "field": {
+          "type": "string",
+          "required": false,
+          "format": "repeatable id:eq:value"
+        },
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array of {id,facilityId,typeVersionId,customValues,version}",
+        "nextCursor": "string|null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "401 session_required",
+        "403 forbidden",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "equipment.create",
+      "method": "POST",
+      "path": "/equipment",
+      "auth": "session",
+      "csrf": true,
+      "grant": "equipment.write",
+      "scope": "{facilityId, region}",
+      "body": {
+        "facilityId": {
+          "type": "string",
+          "required": true
+        },
+        "typeVersionId": {
+          "type": "string",
+          "required": true
+        },
+        "customValues": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "result": {
+        "equipmentId": "string"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "422 validation_failed",
+        "404 not_found"
+      ]
+    },
+    {
+      "id": "reports.create",
+      "method": "POST",
+      "path": "/reports",
+      "auth": "session",
+      "csrf": true,
+      "grant": "export; replay.export for evidence_replay; finance.packet.export for settlement_group",
+      "scope": "{region: user.region} or packet scope",
+      "body": {
+        "context": {
+          "type": "object",
+          "required": false
+        },
+        "kind": {
+          "type": "string",
+          "required": true,
+          "enum": "network|invoice|settlements|settlement_group|evidence_replay|energy_performance"
+        },
+        "format": {
+          "type": "string",
+          "required": true,
+          "enum": "csv|xlsx"
+        },
+        "targetId": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "reportId": "string",
+        "snapshotId": "string",
+        "sha256": "string",
+        "bytes": "integer"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "403 forbidden",
+        "422 validation_failed"
+      ],
+      "example": {
+        "actor": "regional-n",
+        "request": {
+          "kind": "network",
+          "format": "csv",
+          "context": {
+            "resource": "electricity",
+            "periodFrom": "2026-11-01",
+            "periodTo": "2026-12-01"
+          }
+        },
+        "response": {
+          "data": {
+            "operationId": "op-9",
+            "entityId": "rep-...",
+            "version": 1,
+            "result": {
+              "reportId": "rep-...",
+              "snapshotId": "rep-...",
+              "sha256": "<64 hex>",
+              "bytes": 1234
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "reports.get",
+      "method": "GET",
+      "path": "/reports/:id",
+      "auth": "session",
+      "csrf": false,
+      "grant": "reauthorized against the issued manifest",
+      "scope": "{region or pinned settlement packet manifest}",
+      "query": {
+        "download": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "id": "string",
+        "kind": "string",
+        "format": "string",
+        "revision": "integer",
+        "asOf": "string",
+        "manifest": "object",
+        "sha256": "string",
+        "fixtureId": "string",
+        "bytes": "integer",
+        "provenance": "object"
+      },
+      "resultAt": "data",
+      "errors": [
+        "403 forbidden",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      },
+      "example": {
+        "note": "download=1 or /download returns the stored artifact bytes"
+      }
+    },
+    {
+      "id": "reports.download",
+      "method": "GET",
+      "path": "/reports/:id/download",
+      "auth": "session",
+      "csrf": false,
+      "grant": "reauthorized against the issued manifest",
+      "scope": "{region or pinned settlement packet manifest}",
+      "result": {
+        "type": "binary",
+        "mime": "csv or xlsx artifact"
+      },
+      "resultAt": "none",
+      "errors": [
+        "403 forbidden",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "demo-clock",
+      "method": "POST",
+      "path": "/demo/clock",
+      "auth": "session",
+      "csrf": true,
+      "grant": "demo.clock",
+      "scope": "{region: user.region}",
+      "body": {
+        "now": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "now": "string",
+        "remindersRefreshed": "boolean"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "404 not_found (operational mode)",
+        "409 conflict",
+        "422 validation_failed"
+      ]
+    },
+    {
+      "id": "audit.list",
+      "method": "GET",
+      "path": "/audit",
+      "auth": "session",
+      "csrf": false,
+      "grant": "audit.read",
+      "scope": "{region: user.region}",
+      "query": {
+        "entityId": {
+          "type": "string",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array of {id,seq,ordinal,at,type,entityId,entityVersion,actorId,grant,operationId,scope,payload}",
+        "nextCursor": "string|null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "403 forbidden"
+      ]
+    },
+    {
+      "id": "grants.list",
+      "method": "GET",
+      "path": "/grants",
+      "auth": "session",
+      "csrf": false,
+      "grant": "grant.manage",
+      "scope": "region coverage via grantManagement",
+      "query": {
+        "region": {
+          "type": "string",
+          "required": false
+        },
+        "actor": {
+          "type": "string",
+          "required": false
+        },
+        "capability": {
+          "type": "string",
+          "required": false
+        },
+        "accountId": {
+          "type": "string",
+          "required": false
+        },
+        "payer": {
+          "type": "string",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "required": false
+        },
+        "cursor": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "result": {
+        "items": "array of {id,version,userId,login,name,capability,region,scope,validFrom,validTo,createdBy,eventIds}",
+        "nextCursor": "string|null",
+        "total": "integer"
+      },
+      "resultAt": "data",
+      "errors": [
+        "403 forbidden"
+      ]
+    },
+    {
+      "id": "grants.create",
+      "method": "POST",
+      "path": "/grants",
+      "auth": "session",
+      "csrf": true,
+      "grant": "grant.manage",
+      "scope": "{region: user.region}",
+      "body": {
+        "userId": {
+          "type": "string",
+          "required": true
+        },
+        "capability": {
+          "type": "string",
+          "required": true
+        },
+        "scope": {
+          "type": "object",
+          "required": true
+        },
+        "validTo": {
+          "type": "string",
+          "required": false
+        },
+        "reason": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "grantId": "string"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "403 forbidden (template/self-assignment)",
+        "422 validation_failed"
+      ],
+      "example": {
+        "actor": "security-n",
+        "request": {
+          "userId": "u-employee-n",
+          "capability": "visitors.write",
+          "scope": {
+            "region": "north"
+          },
+          "reason": "delegated visitor entry"
+        },
+        "response": {
+          "data": {
+            "operationId": "op-10",
+            "entityId": "gr-...",
+            "version": 1,
+            "result": {
+              "grantId": "gr-..."
+            },
+            "eventIds": [
+              "evt-..."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "grants.revoke",
+      "method": "POST",
+      "path": "/grants/:id/revoke",
+      "auth": "session",
+      "csrf": true,
+      "grant": "grant.manage",
+      "scope": "delegated grant coverage",
+      "body": {
+        "reason": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "result": {
+        "revoked": "boolean"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "403 forbidden",
+        "409 conflict",
+        "404 not_found"
+      ],
+      "probe": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    {
+      "id": "evidence.attest",
+      "method": "POST",
+      "path": "/evidence/:id/attest",
+      "auth": "session",
+      "csrf": true,
+      "grant": "finance.approve and accounts.read for the invoice line and payer",
+      "scope": "independent from uploader",
+      "body": {
+        "payer": {
+          "type": "string",
+          "required": true
+        },
+        "amountK": {
+          "type": "integer",
+          "required": true
+        }
+      },
+      "result": {
+        "reviewer": "employee ID",
+        "digest": "SHA-256"
+      },
+      "resultAt": "data.result",
+      "errors": [
+        "403 forbidden",
+        "404 not_found",
+        "409 stale review",
+        "422 claim mismatch"
+      ]
+    }
+  ],
+  "verification": {
+    "test": "node --test test/core-contract.test.js: 5/5 pass",
+    "full_suite": "npm test: 182/182 pass",
+    "checks": [
+      "contract route inventory equals the 73 documented legacy routes (downloads included, /api/balance excluded)",
+      "every documented route is probed through the real HTTP handler and must not fall through to the unknown-route 404",
+      "documented result keys are asserted on 16 representative successful responses",
+      "POST /accounts create is exercised for success, 400 unknown field, 403 missing grant, 409 stale version and 422 missing supplier",
+      "CSRF is exercised on four documented POST operations"
+    ]
+  }
+}

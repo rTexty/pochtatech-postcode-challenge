@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/Applications/Chromium.app/Contents/MacOS/Chromium', headless: true });
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+await page.goto('http://127.0.0.1:7302/re/', { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('.login-card');
+await page.locator('input').nth(0).fill('hr-n');
+await page.locator('input[type=password]').fill('balans-demo-7302');
+await page.getByRole('button', { name: 'Войти в рабочее место' }).click();
+await page.waitForTimeout(2500);
+console.log('url after login:', page.url());
+console.log('has missing-grant error:', await page.locator('text=missing grant').count());
+console.log('has welcome panel:', await page.locator('.welcome-panel').count());
+await page.screenshot({ path: '/tmp/hr-landing.png' });
+await browser.close();
