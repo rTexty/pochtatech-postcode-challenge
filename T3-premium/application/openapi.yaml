@@ -1,0 +1,712 @@
+openapi: 3.0.3
+info:
+  title: Почта Премиум T3 — локальный демонстрационный API
+  version: api-contract-2026-12-01-e1-1
+  description: >-
+    Машиночитаемый контракт локального синтетического прототипа. Деньги передаются
+    только целыми копейками в полях *Kop. Все mutation требуют CSRF и Idempotency-Key.
+    Платежи, почтовые операции, печать, трекинг, эскроу и интеграции являются симуляциями.
+servers:
+  - url: http://127.0.0.1:7303
+    description: Локальный демонстрационный сервер
+tags:
+  - name: platform
+  - name: auth
+  - name: catalog
+  - name: consumer
+  - name: corporate
+  - name: billing
+  - name: admin
+paths:
+  /api/v2/health:
+    get:
+      tags: [platform]
+      summary: Liveness без зависимостей
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/ready:
+    get:
+      tags: [platform]
+      summary: Readiness SQLite, миграций, часов и каталога
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '503': { $ref: '#/components/responses/Data' }
+  /api/v2/meta/version:
+    get:
+      tags: [platform]
+      summary: Версии контракта, миграций и коммерческих сценариев
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/session:
+    get:
+      tags: [auth]
+      summary: Текущая fixture-сессия и согласия
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/login:
+    post:
+      tags: [auth]
+      summary: Вход в синтетическую fixture-учётную запись
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/logout:
+    post:
+      tags: [auth]
+      summary: Выход и ротация fixture-сессии
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/catalog:
+    get:
+      tags: [catalog]
+      summary: Активная или указанная версия тарифной книги
+      parameters:
+        - name: version
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/quotes/home:
+    post:
+      tags: [consumer]
+      summary: Серверная котировка домашней подписки; может честно отклонить покупку
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/quotes/business:
+    post:
+      tags: [corporate]
+      summary: Серверная котировка корпоративной оболочки и metered-операций
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/checkout:
+    post:
+      tags: [billing]
+      summary: Атомарный simulated checkout по замороженной котировке
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/home:
+    get:
+      tags: [consumer]
+      summary: Домашний кабинет, подписка, льготы и резервирования
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/family:
+    get:
+      tags: [consumer]
+      summary: Семейные получатели и отслеживание в границах household
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/benefits/{kind}:
+    post:
+      tags: [consumer]
+      summary: Активация/погашение льготы storage или packaging
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [storage, packaging] }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/sub/{subscriptionId}:
+    post:
+      tags: [consumer, corporate]
+      summary: Lifecycle-действие pause/resume/cancel/withdraw/renew
+      parameters:
+        - name: subscriptionId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/windows:
+    post:
+      tags: [consumer, corporate]
+      summary: Бронирование pickup/collection window
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/windows/{reservationId}/cancel:
+    post:
+      tags: [consumer, corporate]
+      summary: Освобождение забронированного окна до старта
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/windows/{reservationId}/resolve:
+    post:
+      tags: [admin]
+      summary: Admin-разрешение окна served/operator_miss/seller_fault/outage/force_majeure
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/company:
+    get:
+      tags: [corporate]
+      summary: Корпоративный кабинет в границах firm/location
+      description: >-
+        bookingSlots содержит предварительно доступные окна оплаченного периода для
+        владельца и оператора в рамках его оплаченных площадок, включая slotId,
+        locationId, startAt, endAt, items, rateKop, priceRowId и remainingCapacity.
+        Финансовая роль получает пустой список. POST /api/windows проверяет условия повторно.
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/company/locations/{locationId}:
+    get:
+      tags: [corporate]
+      summary: Локация компании и операционные ограничения
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [corporate]
+      summary: Обновление лимитов локации владельцем компании
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/company/users/{actorId}:
+    post:
+      tags: [corporate]
+      summary: Управление seat/location grants сотрудника компании
+      parameters:
+        - name: actorId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/returns:
+    post:
+      tags: [corporate]
+      summary: Базовый идемпотентный приём корпоративного возврата
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/invoices/{invoiceId}:
+    get:
+      tags: [corporate, billing]
+      summary: Счёт и неизменяемые строки в границах компании
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/reports:
+    get:
+      tags: [corporate, billing]
+      summary: Финансовая сверка JSON или CSV
+      parameters:
+        - name: periodId
+          in: query
+          schema: { type: string }
+        - name: format
+          in: query
+          schema: { type: string, enum: [csv] }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/waitlist:
+    post:
+      tags: [consumer]
+      summary: Предзапись и независимые согласия feedback/marketing
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '201': { $ref: '#/components/responses/Data' }
+  /api/telemetry:
+    post:
+      tags: [consumer, admin]
+      summary: Валидированные события воронки с consent/scoping
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/funnel:
+    get:
+      tags: [admin]
+      summary: Проверенная воронка эксперимента/демо census
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/clock:
+    post:
+      tags: [admin]
+      summary: Монотонное продвижение fixture clock и processing lifecycle
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/catalog:
+    post:
+      tags: [admin]
+      summary: Версионная публикация тарифной книги
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Data' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/admin/model:
+    post:
+      tags: [admin]
+      summary: Сценарная экономика 1k/10k/100k с НДС, кредитами и стрессом
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/model/home-terms:
+    post:
+      tags: [admin]
+      summary: Сценарии домашних условий, возвратов и carry
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  # Additive endpoints текущего интеграционного спринта. Старые target-only
+  # /api/v2/plans, /api/v2/quotes/membership и /api/v2/memberships/checkout удалены:
+  # реальные смонтированные consumer routes находятся под /api/v2/consumer/* ниже.
+  /api/v2/corporate/returns:
+    get:
+      tags: [corporate]
+      summary: Scoped corporate return queue с фильтрами status/location/q/cursor
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: locationId, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v2/corporate/billing/reconciliation:
+    get:
+      tags: [corporate, billing]
+      summary: Immutable reconciliation corporate billing links; JSON или CSV
+      parameters:
+        - { name: periodId, in: query, schema: { type: string } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] } }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v2/corporate/returns/intake:
+    post:
+      tags: [corporate]
+      summary: идемпотентный приём RMA возврата
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Data' }
+  /api/v2/corporate/returns/{returnId}/grade:
+    post:
+      tags: [corporate]
+      summary: фото/весовой грейдинг A/B/C с карантином
+      parameters:
+        - name: returnId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/corporate/returns/{returnId}/interception:
+    post:
+      tags: [corporate]
+      summary: 48-часовой локальный перехват; simulation
+      parameters:
+        - name: returnId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/corporate/returns/{returnId}/merchant-decision:
+    post:
+      tags: [corporate]
+      summary: Immutable seller goods decision после grading
+      parameters:
+        - { name: returnId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v2/corporate/returns/{returnId}/dispatch:
+    post:
+      tags: [corporate]
+      summary: Simulated local dispatch зарезервированного interception и settlement
+      parameters:
+        - { name: returnId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v2/corporate/returns/{returnId}/release:
+    post:
+      tags: [corporate]
+      summary: Ordinary-return release и immutable postal-service settlement
+      parameters:
+        - { name: returnId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v2/corporate/flexibility/offers:
+    post:
+      tags: [corporate]
+      summary: Route-flexibility offer; credit возникает только после qualifying operational event
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Data' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v2/corporate/flexibility/offers/{offerId}/commit:
+    post:
+      tags: [corporate]
+      summary: Commit flexibility offer к реальному reservation/pickup событию
+      parameters:
+        - { name: offerId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v2/corporate/billing/corrections:
+    post:
+      tags: [corporate, billing]
+      summary: Immutable correction/reversal line в более позднем open invoice
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Data' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v2/billing/payments:
+    get:
+      tags: [billing]
+      summary: Scoped payment history текущего household/firm actor
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v2/billing/payments/{paymentId}:
+    get:
+      tags: [billing]
+      summary: Scoped public payment state без provider secrets/PAN/CVC
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v2/billing/payment-providers:
+    get:
+      tags: [billing]
+      summary: Доступные платёжные адаптеры и причины unavailable
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/billing/checkout-sessions:
+    post:
+      tags: [billing]
+      summary: Hosted YooKassa sandbox или explicit offline simulation payment intent
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Data' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v2/billing/payments/{paymentId}/reconcile:
+    post:
+      tags: [billing]
+      summary: Серверная сверка статуса через official provider API перед activation
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v2/billing/payments/{paymentId}/simulate:
+    post:
+      tags: [billing]
+      summary: Deterministic transition только для explicit local simulation adapter
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/billing/payments/{paymentId}/refund:
+    post:
+      tags: [billing]
+      summary: Refund sandbox/simulation, связанный только с исходным payment
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/billing/renewals/home:
+    post:
+      tags: [billing]
+      summary: Local at-due adjudicated Home renewal charge using an active consented payment binding
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '201': { $ref: '#/components/responses/Data' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v2/consumer/plans:
+    get:
+      tags: [consumer]
+      summary: Consumer plan catalog with scenario/evidence labels
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v2/consumer/quotes/membership:
+    post:
+      tags: [consumer]
+      summary: Honest breakthrough membership quote with explicit decline/conditional outcomes
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v2/consumer/memberships/checkout:
+    post:
+      tags: [consumer]
+      summary: Breakthrough-scenario consumer membership checkout through server-side payment intent
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Data' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v2/consumer/memberships/current:
+    get:
+      tags: [consumer]
+      summary: Current consumer membership state and periods
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/consumer/checkouts/{checkoutId}/sync:
+    post:
+      tags: [consumer]
+      summary: Synchronize consumer checkout with authoritative payment state; return alone never grants rights
+      parameters:
+        - name: checkoutId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/consumer/entitlements:
+    get:
+      tags: [consumer]
+      summary: Consumer token accounts and service entitlements after verified payment activation
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/consumer/family:
+    get:
+      tags: [consumer]
+      summary: Family members, consent versions and mission state
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/consumer/family/invitations:
+    post:
+      tags: [consumer]
+      summary: Create a family invitation
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Data' }
+  /api/v2/consumer/family/invitations/accept:
+    post:
+      tags: [consumer]
+      summary: Invitee accepts invitation and grants scoped consents
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /api/v2/consumer/family/members/{memberId}/consent:
+    post:
+      tags: [consumer]
+      summary: Prospectively supersede one family consent scope
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+  /offline-checkout/{providerPaymentId}:
+    get:
+      tags: [billing]
+      summary: Explicit local offline-simulation confirmation page; not a bank or hosted payment page
+      parameters:
+        - name: providerPaymentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: HTML page }
+        '404': { description: Unknown offline payment id }
+  /billing/return:
+    get:
+      tags: [billing]
+      summary: Browser return page that displays server-recorded payment truth and never activates rights by itself
+      responses:
+        '200': { description: HTML page }
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: 1–80 URL-safe ASCII символов; повтор с тем же телом возвращает исходный ответ
+      schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,80}$' }
+  requestBodies:
+    JsonObject:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+  responses:
+    Data:
+      description: "Успешный envelope `{data: ...}`; точная схема версиируется в implementation/test и campaign/API_CONTRACT.md"
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { type: object, additionalProperties: true }
+    Error:
+      description: Машинный error envelope без SQL internals
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code:
+              type: string
+              enum: [INVALID_INPUT, UNAUTHENTICATED, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, NOT_ALLOWED, CONFLICT, TERMS_CHANGED, STALE_QUOTE, WINDOW_FINAL, IDEMPOTENCY_MISMATCH, REQUEST_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, METHOD_NOT_ALLOWED, BUSY, INTERNAL]
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+    MoneyKop:
+      type: integer
+      description: Сумма в копейках; никогда не float
+    CommercialScenario:
+      type: string
+      enum: [adjudicated-2026-11, breakthrough-2026-12-demo]
+    EvidenceClass:
+      type: string
+      enum: [verified, design, assumption, synthetic]

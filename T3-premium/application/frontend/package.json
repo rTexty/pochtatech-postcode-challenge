@@ -1,0 +1,14 @@
+{
+  "name": "pochta-premium-t3-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "T3 «Почта Премиум» — интеграционный frontend E5: реальные API-вызовы поверх утверждённого визуального baseline design-lab/ecosystem",
+  "scripts": {
+    "build": "vite build --config vite.config.mjs",
+    "dev": "vite --config vite.config.mjs --host 127.0.0.1 --port 7313",
+    "verify": "node verify/browser-flows.mjs"
+  },
+  "note": "node_modules — символическая ссылка на ../../design-lab/node_modules (утверждённый toolchain: vite 7, react 19, playwright). Пакеты не устанавливаются и не изменяются.",
+  "license": "UNLICENSED"
+}

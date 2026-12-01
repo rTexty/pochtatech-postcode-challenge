@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Баланс — энергетические расчёты отделений</title>
+  <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/operations.css"></head>
+<body>
+  <a class="skip" href="#main">Перейти к содержимому</a>
+  <div id="app" class="boot">
+    <header class="topline">
+      <strong>Баланс</strong><span>Синтетические данные</span>
+    </header>
+    <main id="main" tabindex="-1">
+      <section class="login-card" aria-labelledby="boot-title">
+        <p class="module-tag">Баланс / Северная сеть</p>
+        <h1 id="boot-title">Энергетические расчёты отделений</h1>
+        <p>Рабочее место объединяет показания, тарифы, плательщика, согласование корректировок и аудит. Данные синтетические; расчёты ведутся в целых копейках.</p>
+        <div id="boot-status" role="status">Интерактивный модуль ещё не запустился. Если запуск не завершится, войдите через форму ниже или повторите запуск.</div>
+        <noscript><div class="error"><b>JavaScript отключён.</b> Вход и работа с локальной базой недоступны: сессия использует защищённый локальный запрос. Форма входа скрыта, чтобы не создавать видимость операции, которую браузер не может выполнить. Включите JavaScript или откройте страницу в текущем Chrome, Яндекс Браузере, Firefox или Edge, затем повторите запуск. Сервер уже вернул эту страницу, поэтому адрес и соединение исправны.</div></noscript>
+        <p><a class="btn" href="/">Повторить запуск</a></p>
+        <form id="boot-login" action="/" method="get" hidden>
+          <h2>Вход в учебное рабочее место</h2>
+          <label>Учебная роль
+            <select name="login" required>
+              <option value="employee-n">Сотрудник отделения</option>
+              <option value="manager-n">Руководитель отделения</option>
+              <option value="regional-n">Региональный руководитель</option>
+              <option value="maker-n">Финансы · подготовка</option>
+              <option value="checker-n">Финансы · согласование</option>
+              <option value="poster-n">Финансы · проведение</option>
+              <option value="it-n">Администратор доступа</option>
+              <option value="security-n">Аудитор</option>
+            </select>
+          </label>
+          <label>Демонстрационный пароль <input name="password" type="password" value="balans-demo-7302" autocomplete="current-password" required></label>
+          <button class="btn primary" type="submit">Войти</button>
+        </form>
+        <details><summary>Диагностика запуска</summary><p id="boot-diagnostics">Модуль приложения ещё не завершил запуск. Если это сообщение остаётся видимым, проверьте журнал браузера, доступность /api/session и отсутствие блокировки локальных модулей.</p></details>
+      </section>
+    </main>
+  </div>
+  <script src="/boot-fallback.js" defer></script>
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/measurement.js"></script>
+</body>
+</html>

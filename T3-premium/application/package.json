@@ -1,0 +1,23 @@
+{
+  "name": "pochta-premium-t3",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline synthetic Russian Post Premium prototype for track T3",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "reset": "node scripts/reset.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs",
+    "verify:platform": "node scripts/verify_platform.mjs",
+    "export:evidence": "node scripts/export_evidence.mjs",
+    "replay:g3": "node scripts/replay_g3.mjs",
+    "import:reference": "node scripts/import_reference.mjs"
+  },
+  "license": "UNLICENSED"
+}

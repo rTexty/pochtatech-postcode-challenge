@@ -1,0 +1,4014 @@
+{
+  "anchor_cases": [
+    {
+      "active_months": 12,
+      "buyer_net": 2566,
+      "cap": 10000,
+      "ceiling": 10261,
+      "extra_value": 0,
+      "fee": 7695,
+      "floor": 5130,
+      "id": "ep-h-household-spread-290420-00-dd07dc4b",
+      "operator_net": 2565,
+      "ordinary_benefit": 2000,
+      "stratum": "household/spread_290420"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 3592,
+      "cap": 10000,
+      "ceiling": 14365,
+      "extra_value": 0,
+      "fee": 10773,
+      "floor": 7182,
+      "id": "ep-h-household-spread-290420-01-7a0267e7",
+      "operator_net": 3591,
+      "ordinary_benefit": 2750,
+      "stratum": "household/spread_290420"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 7886,
+      "cap": 10000,
+      "ceiling": 31543,
+      "extra_value": 0,
+      "fee": 23657,
+      "floor": 15771,
+      "id": "ep-h-household-spread-290420-02-709a78f5",
+      "operator_net": 7886,
+      "ordinary_benefit": 3500,
+      "stratum": "household/spread_290420"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 745,
+      "cap": 10000,
+      "ceiling": 2976,
+      "extra_value": 0,
+      "fee": 2231,
+      "floor": 1487,
+      "id": "ep-h-household-spread-290420-03-b82be78c",
+      "operator_net": 744,
+      "ordinary_benefit": 4250,
+      "stratum": "household/spread_290420"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 2084,
+      "cap": 5000,
+      "ceiling": 12500,
+      "extra_value": 0,
+      "fee": 10416,
+      "floor": 8333,
+      "id": "ep-h-household-concentrated-290420-00-87028124",
+      "operator_net": 2083,
+      "ordinary_benefit": 1500,
+      "stratum": "household/concentrated_290420"
+    },
+    {
+      "active_months": 1,
+      "buyer_net": 1167,
+      "cap": 5000,
+      "ceiling": 7000,
+      "extra_value": 0,
+      "fee": 5833,
+      "floor": 4666,
+      "id": "ep-h-household-concentrated-290420-01-b0d39755",
+      "operator_net": 1167,
+      "ordinary_benefit": 2000,
+      "stratum": "household/concentrated_290420"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 1917,
+      "cap": 5000,
+      "ceiling": 11500,
+      "extra_value": 0,
+      "fee": 9583,
+      "floor": 7666,
+      "id": "ep-h-household-concentrated-290420-02-0d559ca4",
+      "operator_net": 1917,
+      "ordinary_benefit": 2500,
+      "stratum": "household/concentrated_290420"
+    },
+    {
+      "active_months": 3,
+      "buyer_net": 2667,
+      "cap": 5000,
+      "ceiling": 16000,
+      "extra_value": 0,
+      "fee": 13333,
+      "floor": 10666,
+      "id": "ep-h-household-concentrated-290420-03-45db5d78",
+      "operator_net": 2667,
+      "ordinary_benefit": 3000,
+      "stratum": "household/concentrated_290420"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": -1600,
+      "cap": 0,
+      "ceiling": 5400,
+      "extra_value": 0,
+      "fee": 7000,
+      "floor": 5400,
+      "id": "ep-h-household-cap-surface-0-00-cf049f26",
+      "operator_net": 1600,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_0"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": -9999,
+      "cap": 0,
+      "ceiling": 5400,
+      "extra_value": 0,
+      "fee": 15399,
+      "floor": 15398,
+      "id": "ep-h-household-cap-surface-0-01-37b27d5c",
+      "operator_net": 1,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_0"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": -10000,
+      "cap": 0,
+      "ceiling": 5400,
+      "extra_value": 0,
+      "fee": 15400,
+      "floor": 15399,
+      "id": "ep-h-household-cap-surface-0-02-8d5c98c3",
+      "operator_net": 1,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_0"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 5400,
+      "cap": 0,
+      "ceiling": 5400,
+      "extra_value": 0,
+      "fee": 0,
+      "floor": -2500,
+      "id": "ep-h-household-cap-surface-0-03-614cccef",
+      "operator_net": 2500,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_0"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 8400,
+      "cap": 5000,
+      "ceiling": 15400,
+      "extra_value": 0,
+      "fee": 7000,
+      "floor": 5400,
+      "id": "ep-h-household-cap-surface-5000-00-f2d94638",
+      "operator_net": 1600,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_5000"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 1,
+      "cap": 5000,
+      "ceiling": 15400,
+      "extra_value": 0,
+      "fee": 15399,
+      "floor": 15398,
+      "id": "ep-h-household-cap-surface-5000-01-5276fa6e",
+      "operator_net": 1,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_5000"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 0,
+      "cap": 5000,
+      "ceiling": 15400,
+      "extra_value": 0,
+      "fee": 15400,
+      "floor": 15399,
+      "id": "ep-h-household-cap-surface-5000-02-863b77f6",
+      "operator_net": 1,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_5000"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 15400,
+      "cap": 5000,
+      "ceiling": 15400,
+      "extra_value": 0,
+      "fee": 0,
+      "floor": -2500,
+      "id": "ep-h-household-cap-surface-5000-03-66e3c956",
+      "operator_net": 2500,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_5000"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 10016,
+      "cap": 10000,
+      "ceiling": 17016,
+      "extra_value": 0,
+      "fee": 7000,
+      "floor": 5400,
+      "id": "ep-h-household-cap-surface-10000-00-d664c8e1",
+      "operator_net": 1600,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_10000"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 1617,
+      "cap": 10000,
+      "ceiling": 17016,
+      "extra_value": 0,
+      "fee": 15399,
+      "floor": 15398,
+      "id": "ep-h-household-cap-surface-10000-01-faf1488c",
+      "operator_net": 1,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_10000"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 1616,
+      "cap": 10000,
+      "ceiling": 17016,
+      "extra_value": 0,
+      "fee": 15400,
+      "floor": 15399,
+      "id": "ep-h-household-cap-surface-10000-02-f0db3357",
+      "operator_net": 1,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_10000"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 17016,
+      "cap": 10000,
+      "ceiling": 17016,
+      "extra_value": 0,
+      "fee": 0,
+      "floor": -2500,
+      "id": "ep-h-household-cap-surface-10000-03-c541d070",
+      "operator_net": 2500,
+      "ordinary_benefit": 2600,
+      "stratum": "household/cap_surface_10000"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 3655,
+      "cap": 5808,
+      "ceiling": 14616,
+      "extra_value": 0,
+      "fee": 10961,
+      "floor": 7307,
+      "id": "ep-h-household-cap-exact-boundary-00-f7de1300",
+      "operator_net": 3654,
+      "ordinary_benefit": 2000,
+      "stratum": "household/cap_exact_boundary"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 3654,
+      "cap": 5807,
+      "ceiling": 14614,
+      "extra_value": 0,
+      "fee": 10960,
+      "floor": 7306,
+      "id": "ep-h-household-cap-exact-boundary-01-801d8e11",
+      "operator_net": 3654,
+      "ordinary_benefit": 2000,
+      "stratum": "household/cap_exact_boundary"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 3655,
+      "cap": 5809,
+      "ceiling": 14616,
+      "extra_value": 0,
+      "fee": 10961,
+      "floor": 7307,
+      "id": "ep-h-household-cap-exact-boundary-02-175a15f0",
+      "operator_net": 3654,
+      "ordinary_benefit": 2000,
+      "stratum": "household/cap_exact_boundary"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 751,
+      "cap": 0,
+      "ceiling": 3000,
+      "extra_value": 0,
+      "fee": 2249,
+      "floor": 1499,
+      "id": "ep-h-household-cap-exact-boundary-03-a06af059",
+      "operator_net": 750,
+      "ordinary_benefit": 2000,
+      "stratum": "household/cap_exact_boundary"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -100,
+      "cap": 5000,
+      "ceiling": 8959,
+      "extra_value": -800,
+      "fee": 9059,
+      "floor": 7959,
+      "id": "ep-h-household-negative-wtp-00-79283c63",
+      "operator_net": 1100,
+      "ordinary_benefit": 1500,
+      "stratum": "household/negative_wtp"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -100,
+      "cap": 5000,
+      "ceiling": 8660,
+      "extra_value": -1100,
+      "fee": 8760,
+      "floor": 7660,
+      "id": "ep-h-household-negative-wtp-01-c647dea7",
+      "operator_net": 1100,
+      "ordinary_benefit": 1500,
+      "stratum": "household/negative_wtp"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -100,
+      "cap": 5000,
+      "ceiling": 8360,
+      "extra_value": -1400,
+      "fee": 8460,
+      "floor": 7360,
+      "id": "ep-h-household-negative-wtp-02-df269772",
+      "operator_net": 1100,
+      "ordinary_benefit": 1500,
+      "stratum": "household/negative_wtp"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -100,
+      "cap": 5000,
+      "ceiling": 8060,
+      "extra_value": -1700,
+      "fee": 8160,
+      "floor": 7060,
+      "id": "ep-h-household-negative-wtp-03-ef57c76c",
+      "operator_net": 1100,
+      "ordinary_benefit": 1500,
+      "stratum": "household/negative_wtp"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 11260,
+      "cap": 10000,
+      "ceiling": 11261,
+      "extra_value": 0,
+      "fee": 1,
+      "floor": -1000,
+      "id": "ep-h-household-negative-floor-00-0ab56d4c",
+      "operator_net": 1001,
+      "ordinary_benefit": 2000,
+      "stratum": "household/negative_floor"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 11258,
+      "cap": 10000,
+      "ceiling": 11259,
+      "extra_value": 0,
+      "fee": 1,
+      "floor": -1400,
+      "id": "ep-h-household-negative-floor-01-008390b0",
+      "operator_net": 1401,
+      "ordinary_benefit": 2000,
+      "stratum": "household/negative_floor"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 11259,
+      "cap": 10000,
+      "ceiling": 11259,
+      "extra_value": 0,
+      "fee": 0,
+      "floor": -1800,
+      "id": "ep-h-household-negative-floor-02-aee6f0fc",
+      "operator_net": 1800,
+      "ordinary_benefit": 2000,
+      "stratum": "household/negative_floor"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 12258,
+      "cap": 10000,
+      "ceiling": 11259,
+      "extra_value": 0,
+      "fee": -999,
+      "floor": -2200,
+      "id": "ep-h-household-negative-floor-03-c6ed4a83",
+      "operator_net": 1201,
+      "ordinary_benefit": 2000,
+      "stratum": "household/negative_floor"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 9761,
+      "extra_value": 0,
+      "fee": 9761,
+      "floor": 9761,
+      "id": "ep-h-household-corridor-gap-0-00-fb20b3fa",
+      "operator_net": 0,
+      "ordinary_benefit": 500,
+      "stratum": "household/corridor_gap_0"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 9512,
+      "extra_value": 0,
+      "fee": 9512,
+      "floor": 9512,
+      "id": "ep-h-household-corridor-gap-0-01-0985d87e",
+      "operator_net": 0,
+      "ordinary_benefit": 750,
+      "stratum": "household/corridor_gap_0"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 9261,
+      "extra_value": 0,
+      "fee": 9261,
+      "floor": 9261,
+      "id": "ep-h-household-corridor-gap-0-02-23bd9afd",
+      "operator_net": 0,
+      "ordinary_benefit": 1000,
+      "stratum": "household/corridor_gap_0"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 9012,
+      "extra_value": 0,
+      "fee": 9012,
+      "floor": 9012,
+      "id": "ep-h-household-corridor-gap-0-03-4652576d",
+      "operator_net": 0,
+      "ordinary_benefit": 1250,
+      "stratum": "household/corridor_gap_0"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 9761,
+      "extra_value": 0,
+      "fee": 9761,
+      "floor": 9760,
+      "id": "ep-h-household-corridor-gap-1-00-8bcd271a",
+      "operator_net": 1,
+      "ordinary_benefit": 500,
+      "stratum": "household/corridor_gap_1"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 9510,
+      "extra_value": 0,
+      "fee": 9510,
+      "floor": 9509,
+      "id": "ep-h-household-corridor-gap-1-01-cf63ec56",
+      "operator_net": 1,
+      "ordinary_benefit": 750,
+      "stratum": "household/corridor_gap_1"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 9260,
+      "extra_value": 0,
+      "fee": 9260,
+      "floor": 9259,
+      "id": "ep-h-household-corridor-gap-1-02-14715e47",
+      "operator_net": 1,
+      "ordinary_benefit": 1000,
+      "stratum": "household/corridor_gap_1"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 9011,
+      "extra_value": 0,
+      "fee": 9011,
+      "floor": 9010,
+      "id": "ep-h-household-corridor-gap-1-03-f336e188",
+      "operator_net": 1,
+      "ordinary_benefit": 1250,
+      "stratum": "household/corridor_gap_1"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 1,
+      "cap": 10000,
+      "ceiling": 5002,
+      "extra_value": 0,
+      "fee": 5001,
+      "floor": 5000,
+      "id": "ep-h-household-corridor-gap-2-00-bf72a8d0",
+      "operator_net": 1,
+      "ordinary_benefit": 5260,
+      "stratum": "household/corridor_gap_2"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 1,
+      "cap": 10000,
+      "ceiling": 3,
+      "extra_value": 0,
+      "fee": 2,
+      "floor": 1,
+      "id": "ep-h-household-corridor-gap-2-01-06f5b7c5",
+      "operator_net": 1,
+      "ordinary_benefit": 10258,
+      "stratum": "household/corridor_gap_2"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 1,
+      "cap": 10000,
+      "ceiling": 2,
+      "extra_value": 0,
+      "fee": 1,
+      "floor": 0,
+      "id": "ep-h-household-corridor-gap-2-02-0a78f14d",
+      "operator_net": 1,
+      "ordinary_benefit": 10258,
+      "stratum": "household/corridor_gap_2"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 3,
+      "extra_value": 0,
+      "fee": 3,
+      "floor": 1,
+      "id": "ep-h-household-corridor-gap-2-03-3756bbe3",
+      "operator_net": 2,
+      "ordinary_benefit": 10257,
+      "stratum": "household/corridor_gap_2"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -9,
+      "cap": 10000,
+      "ceiling": -8,
+      "extra_value": 0,
+      "fee": 1,
+      "floor": -10,
+      "id": "ep-h-household-corridor-gap-2-negative-floor-00-c53be403",
+      "operator_net": 11,
+      "ordinary_benefit": 10269,
+      "stratum": "household/corridor_gap_2_negative_floor"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -999,
+      "cap": 10000,
+      "ceiling": -998,
+      "extra_value": 0,
+      "fee": 1,
+      "floor": -1000,
+      "id": "ep-h-household-corridor-gap-2-negative-floor-01-b36f985c",
+      "operator_net": 1001,
+      "ordinary_benefit": 11259,
+      "stratum": "household/corridor_gap_2_negative_floor"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 1,
+      "extra_value": 0,
+      "fee": 1,
+      "floor": -1,
+      "id": "ep-h-household-corridor-gap-2-negative-floor-02-a2881df9",
+      "operator_net": 2,
+      "ordinary_benefit": 10260,
+      "stratum": "household/corridor_gap_2_negative_floor"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -5002,
+      "cap": 10000,
+      "ceiling": -4998,
+      "extra_value": 0,
+      "fee": 4,
+      "floor": -5000,
+      "id": "ep-h-household-corridor-gap-2-negative-floor-03-4625edae",
+      "operator_net": 5004,
+      "ordinary_benefit": 15260,
+      "stratum": "household/corridor_gap_2_negative_floor"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -1500,
+      "cap": 10000,
+      "ceiling": 0,
+      "extra_value": 0,
+      "fee": 1500,
+      "floor": -2000,
+      "id": "ep-h-household-matched-pass-through-00-cbcac8b8",
+      "operator_net": 3500,
+      "ordinary_benefit": 11762,
+      "stratum": "household/matched_pass_through"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -1501,
+      "cap": 10000,
+      "ceiling": -1,
+      "extra_value": 0,
+      "fee": 1500,
+      "floor": -2000,
+      "id": "ep-h-household-matched-pass-through-01-37661aff",
+      "operator_net": 3500,
+      "ordinary_benefit": 11763,
+      "stratum": "household/matched_pass_through"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 0,
+      "cap": 10000,
+      "ceiling": 1,
+      "extra_value": 0,
+      "fee": 1,
+      "floor": -2000,
+      "id": "ep-h-household-matched-pass-through-02-850342c2",
+      "operator_net": 2001,
+      "ordinary_benefit": 11758,
+      "stratum": "household/matched_pass_through"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 1,
+      "cap": 10000,
+      "ceiling": 2,
+      "extra_value": 0,
+      "fee": 1,
+      "floor": 0,
+      "id": "ep-h-household-matched-pass-through-03-b81c4d0b",
+      "operator_net": 1,
+      "ordinary_benefit": 11759,
+      "stratum": "household/matched_pass_through"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -600,
+      "cap": 5000,
+      "ceiling": -500,
+      "extra_value": 0,
+      "fee": 100,
+      "floor": -3000,
+      "id": "ep-h-household-unsigned-partner-zero-00-1fe34a26",
+      "operator_net": 3100,
+      "ordinary_benefit": 9761,
+      "stratum": "household/unsigned_partner_zero"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -700,
+      "cap": 5000,
+      "ceiling": -500,
+      "extra_value": 0,
+      "fee": 200,
+      "floor": -3500,
+      "id": "ep-h-household-unsigned-partner-zero-01-deda45e6",
+      "operator_net": 3700,
+      "ordinary_benefit": 9760,
+      "stratum": "household/unsigned_partner_zero"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -800,
+      "cap": 5000,
+      "ceiling": -500,
+      "extra_value": 0,
+      "fee": 300,
+      "floor": -4000,
+      "id": "ep-h-household-unsigned-partner-zero-02-c05275f2",
+      "operator_net": 4300,
+      "ordinary_benefit": 9760,
+      "stratum": "household/unsigned_partner_zero"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -900,
+      "cap": 5000,
+      "ceiling": -500,
+      "extra_value": 0,
+      "fee": 400,
+      "floor": -4500,
+      "id": "ep-h-household-unsigned-partner-zero-03-7d9a84da",
+      "operator_net": 4900,
+      "ordinary_benefit": 9760,
+      "stratum": "household/unsigned_partner_zero"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -500,
+      "cap": 10000,
+      "ceiling": 8760,
+      "extra_value": 0,
+      "fee": 9260,
+      "floor": 7260,
+      "id": "ep-h-household-extra-service-twin-00-d1075ece",
+      "operator_net": 2000,
+      "ordinary_benefit": 2500,
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 5500,
+      "cap": 10000,
+      "ceiling": 14760,
+      "extra_value": 6000,
+      "fee": 9260,
+      "floor": 7260,
+      "id": "ep-h-household-extra-service-twin-01-05f29615",
+      "operator_net": 2000,
+      "ordinary_benefit": 2500,
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -500,
+      "cap": 10000,
+      "ceiling": 8762,
+      "extra_value": 0,
+      "fee": 9262,
+      "floor": 7262,
+      "id": "ep-h-household-extra-service-twin-02-0326f7d4",
+      "operator_net": 2000,
+      "ordinary_benefit": 2500,
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 6000,
+      "cap": 10000,
+      "ceiling": 15262,
+      "extra_value": 6500,
+      "fee": 9262,
+      "floor": 7262,
+      "id": "ep-h-household-extra-service-twin-03-a0a70a0f",
+      "operator_net": 2000,
+      "ordinary_benefit": 2500,
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -500,
+      "cap": 10000,
+      "ceiling": 8761,
+      "extra_value": 0,
+      "fee": 9261,
+      "floor": 7261,
+      "id": "ep-h-household-extra-service-twin-04-5002ee4c",
+      "operator_net": 2000,
+      "ordinary_benefit": 2500,
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 6500,
+      "cap": 10000,
+      "ceiling": 15761,
+      "extra_value": 7000,
+      "fee": 9261,
+      "floor": 7261,
+      "id": "ep-h-household-extra-service-twin-05-df391fe4",
+      "operator_net": 2000,
+      "ordinary_benefit": 2500,
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -500,
+      "cap": 10000,
+      "ceiling": 8760,
+      "extra_value": 0,
+      "fee": 9260,
+      "floor": 7260,
+      "id": "ep-h-household-extra-service-twin-06-0e5a4994",
+      "operator_net": 2000,
+      "ordinary_benefit": 2500,
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 7000,
+      "cap": 10000,
+      "ceiling": 16260,
+      "extra_value": 7500,
+      "fee": 9260,
+      "floor": 7260,
+      "id": "ep-h-household-extra-service-twin-07-06af2732",
+      "operator_net": 2000,
+      "ordinary_benefit": 2500,
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 3250,
+      "cap": 5000,
+      "ceiling": 12000,
+      "extra_value": 0,
+      "fee": 8750,
+      "floor": 5500,
+      "id": "ep-h-household-calendar-concentration-00-6ddf5936",
+      "operator_net": 3250,
+      "ordinary_benefit": 2000,
+      "stratum": "household/calendar_concentration"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 3250,
+      "cap": 5000,
+      "ceiling": 12000,
+      "extra_value": 0,
+      "fee": 8750,
+      "floor": 5500,
+      "id": "ep-h-household-calendar-concentration-01-29890b97",
+      "operator_net": 3250,
+      "ordinary_benefit": 2000,
+      "stratum": "household/calendar_concentration"
+    },
+    {
+      "active_months": 4,
+      "buyer_net": 3655,
+      "cap": 5000,
+      "ceiling": 13617,
+      "extra_value": 0,
+      "fee": 9962,
+      "floor": 6308,
+      "id": "ep-h-household-calendar-concentration-02-da0b2cf5",
+      "operator_net": 3654,
+      "ordinary_benefit": 2000,
+      "stratum": "household/calendar_concentration"
+    },
+    {
+      "active_months": 2,
+      "buyer_net": 2905,
+      "cap": 5000,
+      "ceiling": 10617,
+      "extra_value": 0,
+      "fee": 7712,
+      "floor": 4808,
+      "id": "ep-h-household-calendar-concentration-03-a8422228",
+      "operator_net": 2904,
+      "ordinary_benefit": 2000,
+      "stratum": "household/calendar_concentration"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 3087,
+      "cap": 10000,
+      "ceiling": 9261,
+      "extra_value": 0,
+      "fee": 6174,
+      "floor": 3087,
+      "id": "ep-h-household-additional-periods-00-d63ddf73",
+      "operator_net": 3087,
+      "ordinary_benefit": 1500,
+      "stratum": "household/additional_periods"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 3087,
+      "cap": 10000,
+      "ceiling": 9261,
+      "extra_value": 0,
+      "fee": 6174,
+      "floor": 3087,
+      "id": "ep-h-household-additional-periods-01-c9a04941",
+      "operator_net": 3087,
+      "ordinary_benefit": 1500,
+      "stratum": "household/additional_periods"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 3087,
+      "cap": 10000,
+      "ceiling": 9261,
+      "extra_value": 0,
+      "fee": 6174,
+      "floor": 3087,
+      "id": "ep-h-household-additional-periods-02-32d0a598",
+      "operator_net": 3087,
+      "ordinary_benefit": 1500,
+      "stratum": "household/additional_periods"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 3087,
+      "cap": 10000,
+      "ceiling": 9261,
+      "extra_value": 0,
+      "fee": 6174,
+      "floor": 3087,
+      "id": "ep-h-household-additional-periods-03-27492d36",
+      "operator_net": 3087,
+      "ordinary_benefit": 1500,
+      "stratum": "household/additional_periods"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -5500,
+      "cap": 10000,
+      "ceiling": -5000,
+      "extra_value": 0,
+      "fee": 500,
+      "floor": -6000,
+      "id": "ep-h-household-ordinary-dominates-00-c3bfec8e",
+      "operator_net": 6500,
+      "ordinary_benefit": 14259,
+      "stratum": "household/ordinary_dominates"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -5500,
+      "cap": 10000,
+      "ceiling": -5000,
+      "extra_value": 0,
+      "fee": 500,
+      "floor": -6000,
+      "id": "ep-h-household-ordinary-dominates-01-051830bb",
+      "operator_net": 6500,
+      "ordinary_benefit": 14261,
+      "stratum": "household/ordinary_dominates"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -5500,
+      "cap": 10000,
+      "ceiling": -5000,
+      "extra_value": 0,
+      "fee": 500,
+      "floor": -6000,
+      "id": "ep-h-household-ordinary-dominates-02-efd858a6",
+      "operator_net": 6500,
+      "ordinary_benefit": 14262,
+      "stratum": "household/ordinary_dominates"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": -5500,
+      "cap": 10000,
+      "ceiling": -5000,
+      "extra_value": 0,
+      "fee": 500,
+      "floor": -6000,
+      "id": "ep-h-household-ordinary-dominates-03-f43f7f91",
+      "operator_net": 6500,
+      "ordinary_benefit": 14260,
+      "stratum": "household/ordinary_dominates"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 28041,
+      "cap": 10000,
+      "ceiling": 43042,
+      "extra_value": 8000,
+      "fee": 15001,
+      "floor": 15000,
+      "id": "ep-h-household-price-bounds-00-e1740226",
+      "operator_net": 1,
+      "ordinary_benefit": 6000,
+      "stratum": "household/price_bounds"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 1,
+      "cap": 10000,
+      "ceiling": 43041,
+      "extra_value": 8000,
+      "fee": 43040,
+      "floor": 17000,
+      "id": "ep-h-household-price-bounds-01-03390dd4",
+      "operator_net": 26040,
+      "ordinary_benefit": 6000,
+      "stratum": "household/price_bounds"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 12022,
+      "cap": 10000,
+      "ceiling": 43043,
+      "extra_value": 8000,
+      "fee": 31021,
+      "floor": 19000,
+      "id": "ep-h-household-price-bounds-02-6f38da14",
+      "operator_net": 12021,
+      "ordinary_benefit": 6000,
+      "stratum": "household/price_bounds"
+    },
+    {
+      "active_months": 12,
+      "buyer_net": 43043,
+      "cap": 10000,
+      "ceiling": 43044,
+      "extra_value": 8000,
+      "fee": 1,
+      "floor": 21000,
+      "id": "ep-h-household-price-bounds-03-11a25249",
+      "operator_net": -20999,
+      "ordinary_benefit": 6000,
+      "stratum": "household/price_bounds"
+    }
+  ],
+  "corporate_thresholds": [
+    {
+      "buyer_net": 1875000,
+      "ceiling": 7000000,
+      "floor": 3250000,
+      "id": "ep-s-seller-increasing-slope-00-660b0fc2",
+      "min_events": 63,
+      "min_events_at_displayed_fee": 733,
+      "operator_net": 1875000,
+      "rights_and_capacity": true,
+      "stratum": "seller/increasing_slope",
+      "viable_price_range": [
+        3250001,
+        6999999
+      ]
+    },
+    {
+      "buyer_net": 12875000,
+      "ceiling": 52900000,
+      "floor": 27150000,
+      "id": "ep-s-seller-increasing-slope-01-117d6795",
+      "min_events": 201,
+      "min_events_at_displayed_fee": 7926,
+      "operator_net": 12875000,
+      "rights_and_capacity": true,
+      "stratum": "seller/increasing_slope",
+      "viable_price_range": [
+        27150001,
+        52899999
+      ]
+    },
+    {
+      "buyer_net": 96050000,
+      "ceiling": 960100000,
+      "floor": 768000000,
+      "id": "ep-s-seller-increasing-slope-02-92cbf724",
+      "min_events": 0,
+      "min_events_at_displayed_fee": 86396,
+      "operator_net": 96050000,
+      "rights_and_capacity": true,
+      "stratum": "seller/increasing_slope",
+      "viable_price_range": [
+        768000001,
+        960099999
+      ]
+    },
+    {
+      "buyer_net": 74950000,
+      "ceiling": 200000000,
+      "floor": 50100000,
+      "id": "ep-s-seller-increasing-slope-03-19d60160",
+      "min_events": 34,
+      "min_events_at_displayed_fee": 31263,
+      "operator_net": 74950000,
+      "rights_and_capacity": true,
+      "stratum": "seller/increasing_slope",
+      "viable_price_range": [
+        50100001,
+        199999999
+      ]
+    },
+    {
+      "buyer_net": -1600001,
+      "ceiling": 7500000,
+      "floor": 9100000,
+      "id": "ep-s-seller-decreasing-slope-00-ed36a645",
+      "min_events": 0,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/decreasing_slope",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 190000,
+      "ceiling": 570000,
+      "floor": 190000,
+      "id": "ep-s-seller-decreasing-slope-01-a0c5cb60",
+      "min_events": 0,
+      "min_events_at_displayed_fee": 0,
+      "operator_net": 190000,
+      "rights_and_capacity": true,
+      "stratum": "seller/decreasing_slope",
+      "viable_price_range": [
+        190001,
+        569999
+      ]
+    },
+    {
+      "buyer_net": -2800001,
+      "ceiling": 7100000,
+      "floor": 9900000,
+      "id": "ep-s-seller-decreasing-slope-02-b25390eb",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/decreasing_slope",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 100000,
+      "ceiling": 2700000,
+      "floor": 2500000,
+      "id": "ep-s-seller-decreasing-slope-03-54fea99b",
+      "min_events": 0,
+      "min_events_at_displayed_fee": 384,
+      "operator_net": 100000,
+      "rights_and_capacity": true,
+      "stratum": "seller/decreasing_slope",
+      "viable_price_range": [
+        2500001,
+        2699999
+      ]
+    },
+    {
+      "buyer_net": -2550001,
+      "ceiling": 0,
+      "floor": 2550000,
+      "id": "ep-s-seller-free-equivalent-00-1e042a1a",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/free_equivalent",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -19900001,
+      "ceiling": 100000,
+      "floor": 20000000,
+      "id": "ep-s-seller-free-equivalent-01-33ea146c",
+      "min_events": 0,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/free_equivalent",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -1400001,
+      "ceiling": 0,
+      "floor": 1400000,
+      "id": "ep-s-seller-free-equivalent-02-f34549b6",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/free_equivalent",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -29700001,
+      "ceiling": 500000,
+      "floor": 30200000,
+      "id": "ep-s-seller-free-equivalent-03-026c506f",
+      "min_events": 0,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/free_equivalent",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -1,
+      "ceiling": 750000,
+      "floor": 750000,
+      "id": "ep-s-seller-corridor-gap-0-00-dee8e32d",
+      "min_events": 101,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_0",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -1,
+      "ceiling": 5050000,
+      "floor": 5050000,
+      "id": "ep-s-seller-corridor-gap-0-01-eb4f383f",
+      "min_events": 1001,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_0",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -1,
+      "ceiling": 2050000,
+      "floor": 2050000,
+      "id": "ep-s-seller-corridor-gap-0-02-dc0d226b",
+      "min_events": 251,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_0",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -1,
+      "ceiling": 20050000,
+      "floor": 20050000,
+      "id": "ep-s-seller-corridor-gap-0-03-daa67f0f",
+      "min_events": 5001,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_0",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 0,
+      "ceiling": 750001,
+      "floor": 750000,
+      "id": "ep-s-seller-corridor-gap-1-00-860f744c",
+      "min_events": 101,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_1",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 0,
+      "ceiling": 5050001,
+      "floor": 5050000,
+      "id": "ep-s-seller-corridor-gap-1-01-8cf30c84",
+      "min_events": 1001,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_1",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 0,
+      "ceiling": 2050001,
+      "floor": 2050000,
+      "id": "ep-s-seller-corridor-gap-1-02-c9dfb4b1",
+      "min_events": 251,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_1",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 0,
+      "ceiling": 20050001,
+      "floor": 20050000,
+      "id": "ep-s-seller-corridor-gap-1-03-7ad3a19b",
+      "min_events": 5001,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_1",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 1,
+      "ceiling": 750002,
+      "floor": 750000,
+      "id": "ep-s-seller-corridor-gap-2-00-a6dcea76",
+      "min_events": 100,
+      "min_events_at_displayed_fee": 100,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_2",
+      "viable_price_range": [
+        750001,
+        750001
+      ]
+    },
+    {
+      "buyer_net": 1,
+      "ceiling": 5050002,
+      "floor": 5050000,
+      "id": "ep-s-seller-corridor-gap-2-01-c8c38617",
+      "min_events": 1000,
+      "min_events_at_displayed_fee": 1000,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_2",
+      "viable_price_range": [
+        5050001,
+        5050001
+      ]
+    },
+    {
+      "buyer_net": 1,
+      "ceiling": 2050002,
+      "floor": 2050000,
+      "id": "ep-s-seller-corridor-gap-2-02-38f44ef0",
+      "min_events": 250,
+      "min_events_at_displayed_fee": 250,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_2",
+      "viable_price_range": [
+        2050001,
+        2050001
+      ]
+    },
+    {
+      "buyer_net": 1,
+      "ceiling": 20050002,
+      "floor": 20050000,
+      "id": "ep-s-seller-corridor-gap-2-03-f85b0386",
+      "min_events": 5000,
+      "min_events_at_displayed_fee": 5000,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/corridor_gap_2",
+      "viable_price_range": [
+        20050001,
+        20050001
+      ]
+    },
+    {
+      "buyer_net": 1,
+      "ceiling": 750002,
+      "floor": 750000,
+      "id": "ep-s-seller-near-boundary-gap2-00-3ff38f07",
+      "min_events": 100,
+      "min_events_at_displayed_fee": 100,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/near_boundary_gap2",
+      "viable_price_range": [
+        750001,
+        750001
+      ]
+    },
+    {
+      "buyer_net": 0,
+      "ceiling": 5050002,
+      "floor": 5050000,
+      "id": "ep-s-seller-near-boundary-gap2-01-bbd929c9",
+      "min_events": 1000,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 2,
+      "rights_and_capacity": true,
+      "stratum": "seller/near_boundary_gap2",
+      "viable_price_range": [
+        5050001,
+        5050001
+      ]
+    },
+    {
+      "buyer_net": 2,
+      "ceiling": 2050002,
+      "floor": 2050000,
+      "id": "ep-s-seller-near-boundary-gap2-02-02e3029e",
+      "min_events": 250,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 0,
+      "rights_and_capacity": true,
+      "stratum": "seller/near_boundary_gap2",
+      "viable_price_range": [
+        2050001,
+        2050001
+      ]
+    },
+    {
+      "buyer_net": 1,
+      "ceiling": 20050002,
+      "floor": 20050000,
+      "id": "ep-s-seller-near-boundary-gap2-03-58c6821d",
+      "min_events": 5000,
+      "min_events_at_displayed_fee": 5000,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/near_boundary_gap2",
+      "viable_price_range": [
+        20050001,
+        20050001
+      ]
+    },
+    {
+      "buyer_net": 2450000,
+      "ceiling": 9200000,
+      "floor": 4300000,
+      "id": "ep-s-seller-no-rights-00-38616dd2",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 2450000,
+      "rights_and_capacity": false,
+      "stratum": "seller/no_rights",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 3500000,
+      "ceiling": 12500000,
+      "floor": 5500000,
+      "id": "ep-s-seller-no-rights-01-a77462a8",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 3500000,
+      "rights_and_capacity": false,
+      "stratum": "seller/no_rights",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 1600000,
+      "ceiling": 5700000,
+      "floor": 2500000,
+      "id": "ep-s-seller-no-rights-02-50d85d25",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1600000,
+      "rights_and_capacity": false,
+      "stratum": "seller/no_rights",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 7650000,
+      "ceiling": 23000000,
+      "floor": 7700000,
+      "id": "ep-s-seller-no-rights-03-e5b6e97b",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 7650000,
+      "rights_and_capacity": false,
+      "stratum": "seller/no_rights",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 2050000,
+      "ceiling": 7350000,
+      "floor": 3250000,
+      "id": "ep-s-seller-no-capacity-00-93d7142b",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 2050000,
+      "rights_and_capacity": false,
+      "stratum": "seller/no_capacity",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 4300000,
+      "ceiling": 13500000,
+      "floor": 4900000,
+      "id": "ep-s-seller-no-capacity-01-e922aee3",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 4300000,
+      "rights_and_capacity": false,
+      "stratum": "seller/no_capacity",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 1450000,
+      "ceiling": 5050000,
+      "floor": 2150000,
+      "id": "ep-s-seller-no-capacity-02-fffc8441",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1450000,
+      "rights_and_capacity": false,
+      "stratum": "seller/no_capacity",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 5675000,
+      "ceiling": 16300000,
+      "floor": 4950000,
+      "id": "ep-s-seller-no-capacity-03-0d89e456",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 5675000,
+      "rights_and_capacity": false,
+      "stratum": "seller/no_capacity",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -15950001,
+      "ceiling": 8100000,
+      "floor": 24050000,
+      "id": "ep-s-seller-costly-fulfilment-00-4c99b976",
+      "min_events": 0,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/costly_fulfilment",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -5100001,
+      "ceiling": 3000000,
+      "floor": 8100000,
+      "id": "ep-s-seller-costly-fulfilment-01-7879aecf",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/costly_fulfilment",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -1300001,
+      "ceiling": 1200000,
+      "floor": 2500000,
+      "id": "ep-s-seller-costly-fulfilment-02-81cb29f5",
+      "min_events": 0,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/costly_fulfilment",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -10500001,
+      "ceiling": 20000000,
+      "floor": 30500000,
+      "id": "ep-s-seller-costly-fulfilment-03-ba986d0f",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/costly_fulfilment",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -4000001,
+      "ceiling": -3000000,
+      "floor": 1000000,
+      "id": "ep-s-seller-adverse-selection-00-c54c1e65",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/adverse_selection",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -2850001,
+      "ceiling": -1500000,
+      "floor": 1350000,
+      "id": "ep-s-seller-adverse-selection-01-da71d3f8",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/adverse_selection",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -11900001,
+      "ceiling": -5900000,
+      "floor": 6000000,
+      "id": "ep-s-seller-adverse-selection-02-64df2068",
+      "min_events": 0,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/adverse_selection",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -110001,
+      "ceiling": -50000,
+      "floor": 60000,
+      "id": "ep-s-seller-adverse-selection-03-94e90983",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/adverse_selection",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 1200000,
+      "ceiling": 6000000,
+      "floor": 3600000,
+      "id": "ep-s-seller-firm-size-1k-00-69a6ed26",
+      "min_events": 201,
+      "min_events_at_displayed_fee": 801,
+      "operator_net": 1200000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_1k",
+      "viable_price_range": [
+        3600001,
+        5999999
+      ]
+    },
+    {
+      "buyer_net": 1350000,
+      "ceiling": 5100000,
+      "floor": 2400000,
+      "id": "ep-s-seller-firm-size-1k-01-c85c68fa",
+      "min_events": 101,
+      "min_events_at_displayed_fee": 731,
+      "operator_net": 1350000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_1k",
+      "viable_price_range": [
+        2400001,
+        5099999
+      ]
+    },
+    {
+      "buyer_net": 1075000,
+      "ceiling": 7050000,
+      "floor": 4900000,
+      "id": "ep-s-seller-firm-size-1k-02-bbe3a77f",
+      "min_events": 284,
+      "min_events_at_displayed_fee": 847,
+      "operator_net": 1075000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_1k",
+      "viable_price_range": [
+        4900001,
+        7049999
+      ]
+    },
+    {
+      "buyer_net": 450000,
+      "ceiling": 4200000,
+      "floor": 3300000,
+      "id": "ep-s-seller-firm-size-1k-03-4838eca9",
+      "min_events": 101,
+      "min_events_at_displayed_fee": 888,
+      "operator_net": 450000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_1k",
+      "viable_price_range": [
+        3300001,
+        4199999
+      ]
+    },
+    {
+      "buyer_net": 10000000,
+      "ceiling": 42000000,
+      "floor": 22000000,
+      "id": "ep-s-seller-firm-size-10k-00-59581fda",
+      "min_events": 501,
+      "min_events_at_displayed_fee": 8001,
+      "operator_net": 10000000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_10k",
+      "viable_price_range": [
+        22000001,
+        41999999
+      ]
+    },
+    {
+      "buyer_net": 7750000,
+      "ceiling": 31750000,
+      "floor": 16250000,
+      "id": "ep-s-seller-firm-size-10k-01-8a1f9c7d",
+      "min_events": 167,
+      "min_events_at_displayed_fee": 7917,
+      "operator_net": 7750000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_10k",
+      "viable_price_range": [
+        16250001,
+        31749999
+      ]
+    },
+    {
+      "buyer_net": 4300000,
+      "ceiling": 42100000,
+      "floor": 33500000,
+      "id": "ep-s-seller-firm-size-10k-02-3d74c200",
+      "min_events": 1901,
+      "min_events_at_displayed_fee": 9426,
+      "operator_net": 4300000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_10k",
+      "viable_price_range": [
+        33500001,
+        42099999
+      ]
+    },
+    {
+      "buyer_net": 4875000,
+      "ceiling": 21000000,
+      "floor": 11250000,
+      "id": "ep-s-seller-firm-size-10k-03-74ef81db",
+      "min_events": 751,
+      "min_events_at_displayed_fee": 8063,
+      "operator_net": 4875000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_10k",
+      "viable_price_range": [
+        11250001,
+        20999999
+      ]
+    },
+    {
+      "buyer_net": 103100000,
+      "ceiling": 288000000,
+      "floor": 81800000,
+      "id": "ep-s-seller-firm-size-100k-00-af17083a",
+      "min_events": 2273,
+      "min_events_at_displayed_fee": 61634,
+      "operator_net": 103100000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_100k",
+      "viable_price_range": [
+        81800001,
+        287999999
+      ]
+    },
+    {
+      "buyer_net": 71000000,
+      "ceiling": 193000000,
+      "floor": 51000000,
+      "id": "ep-s-seller-firm-size-100k-01-b96febba",
+      "min_events": 1334,
+      "min_events_at_displayed_fee": 60501,
+      "operator_net": 71000000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_100k",
+      "viable_price_range": [
+        51000001,
+        192999999
+      ]
+    },
+    {
+      "buyer_net": 92000000,
+      "ceiling": 288000000,
+      "floor": 104000000,
+      "id": "ep-s-seller-firm-size-100k-02-e93fed8d",
+      "min_events": 4001,
+      "min_events_at_displayed_fee": 65334,
+      "operator_net": 92000000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_100k",
+      "viable_price_range": [
+        104000001,
+        287999999
+      ]
+    },
+    {
+      "buyer_net": 52050000,
+      "ceiling": 144500000,
+      "floor": 40400000,
+      "id": "ep-s-seller-firm-size-100k-03-d0807a8f",
+      "min_events": 1364,
+      "min_events_at_displayed_fee": 61301,
+      "operator_net": 52050000,
+      "rights_and_capacity": true,
+      "stratum": "seller/firm_size_100k",
+      "viable_price_range": [
+        40400001,
+        144499999
+      ]
+    },
+    {
+      "buyer_net": -17001,
+      "ceiling": 6000,
+      "floor": 23000,
+      "id": "ep-s-seller-exception-single-event-00-9a8dcdc5",
+      "min_events": 7,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/exception_single_event",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 11500,
+      "ceiling": 25000,
+      "floor": 2000,
+      "id": "ep-s-seller-exception-single-event-01-8265ab24",
+      "min_events": 1,
+      "min_events_at_displayed_fee": 1,
+      "operator_net": 11500,
+      "rights_and_capacity": true,
+      "stratum": "seller/exception_single_event",
+      "viable_price_range": [
+        2001,
+        24999
+      ]
+    },
+    {
+      "buyer_net": -1,
+      "ceiling": 0,
+      "floor": 0,
+      "id": "ep-s-seller-exception-single-event-02-899a95dc",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/exception_single_event",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -32001,
+      "ceiling": 10000,
+      "floor": 42000,
+      "id": "ep-s-seller-exception-single-event-03-39e03701",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/exception_single_event",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -5000001,
+      "ceiling": -4000000,
+      "floor": 1000000,
+      "id": "ep-s-seller-ordinary-dominates-00-e1594193",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/ordinary_dominates",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -11350001,
+      "ceiling": -10000000,
+      "floor": 1350000,
+      "id": "ep-s-seller-ordinary-dominates-01-30788bf6",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/ordinary_dominates",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -4850001,
+      "ceiling": -3600000,
+      "floor": 1250000,
+      "id": "ep-s-seller-ordinary-dominates-02-e4843208",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/ordinary_dominates",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": -12400001,
+      "ceiling": -12000000,
+      "floor": 400000,
+      "id": "ep-s-seller-ordinary-dominates-03-a5490606",
+      "min_events": null,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/ordinary_dominates",
+      "viable_price_range": null
+    },
+    {
+      "buyer_net": 2499999,
+      "ceiling": 2500000,
+      "floor": -200000,
+      "id": "ep-s-seller-negative-floor-acquisition-credit-00-3e5ac2e2",
+      "min_events": 1,
+      "min_events_at_displayed_fee": 1,
+      "operator_net": 200001,
+      "rights_and_capacity": true,
+      "stratum": "seller/negative_floor_acquisition_credit",
+      "viable_price_range": [
+        1,
+        2499999
+      ]
+    },
+    {
+      "buyer_net": 4049999,
+      "ceiling": 4050000,
+      "floor": -300000,
+      "id": "ep-s-seller-negative-floor-acquisition-credit-01-f10f5a21",
+      "min_events": 0,
+      "min_events_at_displayed_fee": 0,
+      "operator_net": 300001,
+      "rights_and_capacity": true,
+      "stratum": "seller/negative_floor_acquisition_credit",
+      "viable_price_range": [
+        1,
+        4049999
+      ]
+    },
+    {
+      "buyer_net": 1200000,
+      "ceiling": 1200000,
+      "floor": -50000,
+      "id": "ep-s-seller-negative-floor-acquisition-credit-02-8371a86f",
+      "min_events": 1,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 50000,
+      "rights_and_capacity": true,
+      "stratum": "seller/negative_floor_acquisition_credit",
+      "viable_price_range": [
+        1,
+        1199999
+      ]
+    },
+    {
+      "buyer_net": 9100100,
+      "ceiling": 9100000,
+      "floor": -100000,
+      "id": "ep-s-seller-negative-floor-acquisition-credit-03-14d7e21b",
+      "min_events": 0,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 99900,
+      "rights_and_capacity": true,
+      "stratum": "seller/negative_floor_acquisition_credit",
+      "viable_price_range": [
+        1,
+        9099999
+      ]
+    },
+    {
+      "buyer_net": 3999999,
+      "ceiling": 4000000,
+      "floor": 0,
+      "id": "ep-s-seller-floor-zero-00-b837e33e",
+      "min_events": 1,
+      "min_events_at_displayed_fee": 1,
+      "operator_net": 1,
+      "rights_and_capacity": true,
+      "stratum": "seller/floor_zero",
+      "viable_price_range": [
+        1,
+        3999999
+      ]
+    },
+    {
+      "buyer_net": 2499998,
+      "ceiling": 2500000,
+      "floor": 0,
+      "id": "ep-s-seller-floor-zero-01-83d1a3a8",
+      "min_events": 1,
+      "min_events_at_displayed_fee": 1,
+      "operator_net": 2,
+      "rights_and_capacity": true,
+      "stratum": "seller/floor_zero",
+      "viable_price_range": [
+        1,
+        2499999
+      ]
+    },
+    {
+      "buyer_net": 8000000,
+      "ceiling": 8000000,
+      "floor": 0,
+      "id": "ep-s-seller-floor-zero-02-a4b22f47",
+      "min_events": 1,
+      "min_events_at_displayed_fee": null,
+      "operator_net": 0,
+      "rights_and_capacity": true,
+      "stratum": "seller/floor_zero",
+      "viable_price_range": [
+        1,
+        7999999
+      ]
+    },
+    {
+      "buyer_net": 0,
+      "ceiling": 1000000,
+      "floor": 0,
+      "id": "ep-s-seller-floor-zero-03-9d76afbf",
+      "min_events": 1,
+      "min_events_at_displayed_fee": 101,
+      "operator_net": 1000000,
+      "rights_and_capacity": true,
+      "stratum": "seller/floor_zero",
+      "viable_price_range": [
+        1,
+        999999
+      ]
+    }
+  ],
+  "flow_sensitivity": {},
+  "matched_triage_filter": {
+    "n": 0
+  },
+  "oracle_disagreements": [],
+  "strata": [
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 12348,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 12348
+      },
+      "stratum": "household/additional_periods"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 13060,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 13058
+      },
+      "stratum": "household/calendar_concentration"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 11715,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 11712
+      },
+      "stratum": "household/cap_exact_boundary"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 1,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/cap_surface_0"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 3,
+        "buyer_net_if_taken": 13249,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 1602
+      },
+      "stratum": "household/cap_surface_10000"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 8401,
+        "feasible": 3,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 1601
+      },
+      "stratum": "household/cap_surface_5000"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 7835,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 7834
+      },
+      "stratum": "household/concentrated_290420"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/corridor_gap_0"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/corridor_gap_1"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 3,
+        "buyer_net_if_taken": 3,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 3
+      },
+      "stratum": "household/corridor_gap_2"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/corridor_gap_2_negative_floor"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 25000,
+        "feasible": 8,
+        "ledger_error": 0,
+        "n": 8,
+        "offer_error": 0,
+        "operator_net_if_taken": 8000
+      },
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 2394,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 2391
+      },
+      "stratum": "household/half_up_rounding"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 1,
+        "buyer_net_if_taken": 1,
+        "feasible": 1,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 1
+      },
+      "stratum": "household/matched_pass_through"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 22518,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 2402
+      },
+      "stratum": "household/negative_floor"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/negative_wtp"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/ordinary_dominates"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 3,
+        "buyer_net_if_taken": 40064,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 38062
+      },
+      "stratum": "household/price_bounds"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 14789,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 14786
+      },
+      "stratum": "household/spread_290420"
+    },
+    {
+      "arm": "matched",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/unsigned_partner_zero"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 12348,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 12348
+      },
+      "stratum": "household/additional_periods"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 13060,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 13058
+      },
+      "stratum": "household/calendar_concentration"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 11715,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 11712
+      },
+      "stratum": "household/cap_exact_boundary"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 1,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/cap_surface_0"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 3,
+        "buyer_net_if_taken": 13249,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 1602
+      },
+      "stratum": "household/cap_surface_10000"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 8401,
+        "feasible": 3,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 1601
+      },
+      "stratum": "household/cap_surface_5000"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 7835,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 7834
+      },
+      "stratum": "household/concentrated_290420"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/corridor_gap_0"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/corridor_gap_1"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 3,
+        "buyer_net_if_taken": 3,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 3
+      },
+      "stratum": "household/corridor_gap_2"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/corridor_gap_2_negative_floor"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 25000,
+        "feasible": 8,
+        "ledger_error": 0,
+        "n": 8,
+        "offer_error": 0,
+        "operator_net_if_taken": 8000
+      },
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 2394,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 2391
+      },
+      "stratum": "household/half_up_rounding"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 1,
+        "buyer_net_if_taken": 1,
+        "feasible": 1,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 1
+      },
+      "stratum": "household/matched_pass_through"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 22518,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 2402
+      },
+      "stratum": "household/negative_floor"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/negative_wtp"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/ordinary_dominates"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 3,
+        "buyer_net_if_taken": 40064,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 38062
+      },
+      "stratum": "household/price_bounds"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 14789,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 14786
+      },
+      "stratum": "household/spread_290420"
+    },
+    {
+      "arm": "menu",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/unsigned_partner_zero"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/additional_periods"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/calendar_concentration"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/cap_exact_boundary"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 1,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/cap_surface_0"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/cap_surface_10000"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 3,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/cap_surface_5000"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/concentrated_290420"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/corridor_gap_0"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/corridor_gap_1"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/corridor_gap_2"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/corridor_gap_2_negative_floor"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 8,
+        "ledger_error": 0,
+        "n": 8,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/extra_service_twin"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/half_up_rounding"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 1,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/matched_pass_through"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/negative_floor"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/negative_wtp"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/ordinary_dominates"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/price_bounds"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/spread_290420"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "household",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0
+      },
+      "stratum": "household/unsigned_partner_zero"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/adverse_selection"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_0"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_1"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_2"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/costly_fulfilment"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 2,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/decreasing_slope"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 1,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/exception_single_event"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_100k"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_10k"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_1k"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/floor_zero"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/free_equivalent"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/increasing_slope"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/near_boundary_gap2"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/negative_floor_acquisition_credit"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/no_capacity"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/no_rights"
+    },
+    {
+      "arm": "exception",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/ordinary_dominates"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/adverse_selection"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_0"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_1"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 4,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 4,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_2"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/costly_fulfilment"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 290000,
+        "feasible": 2,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 290000,
+        "threshold_error": 0
+      },
+      "stratum": "seller/decreasing_slope"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 1,
+        "buyer_net_if_taken": 11500,
+        "feasible": 1,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 11500,
+        "threshold_error": 0
+      },
+      "stratum": "seller/exception_single_event"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 318150000,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 318150000,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_100k"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 26925000,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 26925000,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_10k"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 4075000,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 4075000,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_1k"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 6499997,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 3,
+        "threshold_error": 0
+      },
+      "stratum": "seller/floor_zero"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/free_equivalent"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 185750000,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 185750000,
+        "threshold_error": 0
+      },
+      "stratum": "seller/increasing_slope"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 2,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 2,
+        "threshold_error": 0
+      },
+      "stratum": "seller/near_boundary_gap2"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 6549998,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 500002,
+        "threshold_error": 0
+      },
+      "stratum": "seller/negative_floor_acquisition_credit"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/no_capacity"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/no_rights"
+    },
+    {
+      "arm": "matched",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/ordinary_dominates"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/adverse_selection"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_0"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_1"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_2"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/costly_fulfilment"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 2,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/decreasing_slope"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 1,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/exception_single_event"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_100k"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_10k"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_1k"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/floor_zero"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/free_equivalent"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/increasing_slope"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/near_boundary_gap2"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/negative_floor_acquisition_credit"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/no_capacity"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/no_rights"
+    },
+    {
+      "arm": "ordinary",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/ordinary_dominates"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/adverse_selection"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_0"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_1"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 4,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 4,
+        "threshold_error": 0
+      },
+      "stratum": "seller/corridor_gap_2"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/costly_fulfilment"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 290000,
+        "feasible": 2,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 290000,
+        "threshold_error": 0
+      },
+      "stratum": "seller/decreasing_slope"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 1,
+        "buyer_net_if_taken": 11500,
+        "feasible": 1,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 11500,
+        "threshold_error": 0
+      },
+      "stratum": "seller/exception_single_event"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 318150000,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 318150000,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_100k"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 26925000,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 26925000,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_10k"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 4075000,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 4075000,
+        "threshold_error": 0
+      },
+      "stratum": "seller/firm_size_1k"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 6499997,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 3,
+        "threshold_error": 0
+      },
+      "stratum": "seller/floor_zero"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/free_equivalent"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 4,
+        "buyer_net_if_taken": 185750000,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 185750000,
+        "threshold_error": 0
+      },
+      "stratum": "seller/increasing_slope"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 2,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 2,
+        "threshold_error": 0
+      },
+      "stratum": "seller/near_boundary_gap2"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 2,
+        "buyer_net_if_taken": 6549998,
+        "feasible": 4,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 500002,
+        "threshold_error": 0
+      },
+      "stratum": "seller/negative_floor_acquisition_credit"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/no_capacity"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/no_rights"
+    },
+    {
+      "arm": "seller",
+      "kind": "seller",
+      "metrics": {
+        "actual_offer": 0,
+        "buyer_net_if_taken": 0,
+        "feasible": 0,
+        "fixture_threshold_disagreement": 0,
+        "ledger_error": 0,
+        "n": 4,
+        "offer_error": 0,
+        "operator_net_if_taken": 0,
+        "threshold_error": 0
+      },
+      "stratum": "seller/ordinary_dominates"
+    }
+  ]
+}

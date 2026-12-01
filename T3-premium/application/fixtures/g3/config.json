@@ -1,0 +1,11 @@
+{
+  "track": "T3",
+  "seed": 488096655309428,
+  "fixture_commit": "c3443c2b261dec2393f8ac765fc7611a293d7fed",
+  "policy_commit": "999d6ebffd9d3dedbc1c615ec0f5fc4c1320e477",
+  "policy_sha256": "bdd1c467e16c581007b7dfa38425871470106625b5ea5cde3e96651c7e2011e9",
+  "case_sha256": "ec6ac9ee969898e14a395f8ce3eb2da7e7e06fc8f829b231d6deba4639ba1173",
+  "frozen_protocol_sha256": "d2893789c0d97cd028990490bffe43223718bf4804399516404aae6c20ff8347",
+  "environment": "3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]",
+  "scope": "synthetic holdout; paired within case"
+}

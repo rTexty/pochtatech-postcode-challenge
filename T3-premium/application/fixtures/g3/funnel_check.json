@@ -1,0 +1,63 @@
+{
+  "one_buyer_original": {
+    "invitation_numerator": 1,
+    "invitation_denominator": 1,
+    "purchase_numerator": 2,
+    "purchase_denominator": 1,
+    "renewal_numerator": 1,
+    "renewal_denominator": 1,
+    "failed_invitations": 0,
+    "duplicate_events": 0,
+    "failed_payments": 0,
+    "refunds": 0,
+    "active_unused": 0,
+    "cancellations": 0,
+    "late_renewals": 1,
+    "new_contacts": 0
+  },
+  "one_buyer_corrected": {
+    "assigned": 1,
+    "exposed": 1,
+    "started": 0,
+    "gross_buyers": 1,
+    "net_buyers": 1,
+    "gross_buyers_exposed": 1,
+    "net_buyers_exposed": 1,
+    "mature": 1,
+    "on_time": 0,
+    "late": 1,
+    "canceled": 0,
+    "activated": 0,
+    "redeemed": 0
+  },
+  "six_units_corrected": {
+    "assigned": 6,
+    "exposed": 5,
+    "started": 4,
+    "gross_buyers": 3,
+    "net_buyers": 2,
+    "gross_buyers_exposed": 3,
+    "net_buyers_exposed": 2,
+    "mature": 3,
+    "on_time": 1,
+    "late": 1,
+    "canceled": 1,
+    "activated": 1,
+    "redeemed": 1
+  },
+  "two_units_missing_render": {
+    "assigned": 2,
+    "exposed": 1,
+    "started": 0,
+    "gross_buyers": 2,
+    "net_buyers": 2,
+    "gross_buyers_exposed": 1,
+    "net_buyers_exposed": 1,
+    "mature": 2,
+    "on_time": 0,
+    "late": 1,
+    "canceled": 0,
+    "activated": 0,
+    "redeemed": 0
+  }
+}

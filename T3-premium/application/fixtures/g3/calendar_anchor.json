@@ -1,0 +1,44 @@
+[
+  {
+    "calendar": "spread",
+    "monthly_cap": 0,
+    "postage_discount": 0,
+    "buyer_net_before_other_alternatives": -25200,
+    "extra_value_for_strict_gain_if_ordinary_pays_zero": 25201
+  },
+  {
+    "calendar": "one_month",
+    "monthly_cap": 0,
+    "postage_discount": 0,
+    "buyer_net_before_other_alternatives": -25200,
+    "extra_value_for_strict_gain_if_ordinary_pays_zero": 25201
+  },
+  {
+    "calendar": "spread",
+    "monthly_cap": 5000,
+    "postage_discount": 28786,
+    "buyer_net_before_other_alternatives": 3586,
+    "extra_value_for_strict_gain_if_ordinary_pays_zero": 0
+  },
+  {
+    "calendar": "one_month",
+    "monthly_cap": 5000,
+    "postage_discount": 5000,
+    "buyer_net_before_other_alternatives": -20200,
+    "extra_value_for_strict_gain_if_ordinary_pays_zero": 20201
+  },
+  {
+    "calendar": "spread",
+    "monthly_cap": 10000,
+    "postage_discount": 29042,
+    "buyer_net_before_other_alternatives": 3842,
+    "extra_value_for_strict_gain_if_ordinary_pays_zero": 0
+  },
+  {
+    "calendar": "one_month",
+    "monthly_cap": 10000,
+    "postage_discount": 10000,
+    "buyer_net_before_other_alternatives": -15200,
+    "extra_value_for_strict_gain_if_ordinary_pays_zero": 15201
+  }
+]

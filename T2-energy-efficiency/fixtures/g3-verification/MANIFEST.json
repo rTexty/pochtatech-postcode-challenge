@@ -1,0 +1,17 @@
+{
+  "source": "Independent archived G3 synthetic decisions, copied byte for byte. No operational consumption readings.",
+  "files": {
+    "results/decisions.jsonl": {
+      "sha256": "40f8c550cba6947ec946ee73f407ef73350bcf5ad6346d99179403a6c99ea9c4",
+      "billRows": 80
+    },
+    "reserve/results/original/decisions.jsonl": {
+      "sha256": "c2a5198c7fbcc439de45c71f4263224a22ab7c54293f6d8c4275ce2add5c9e28",
+      "billRows": 80
+    },
+    "reserve/results/guarded/decisions.jsonl": {
+      "sha256": "72d0cba08d37f62b369e607db20bf5a29d744ce6ce832a7e420c7675e2e99c3a",
+      "billRows": 80
+    }
+  }
+}

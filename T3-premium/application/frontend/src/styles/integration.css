@@ -1,0 +1,184 @@
+/* E5 integration layer — additive only.
+   The approved visual system lives in styles.css + product.css (read-only copy of
+   design-lab/ecosystem). This file adds the states the real backend produces:
+   loading, request error with retry, honest unavailable, empty, access denied. */
+
+.state-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  margin: 18px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.state-block strong { display: block; font-size: 15px; margin-bottom: 4px; }
+.state-block p { margin: 0 0 6px; color: var(--ink); }
+.state-block p.muted { color: var(--muted); font-size: 13px; }
+.state-block code { font-size: 12px; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+.state-block .button { margin-top: 10px; }
+.state-block.loading { background: var(--wash); }
+.state-block.error-box { border-color: #e7c4be; background: #fdf6f4; }
+.state-block.error-box svg { color: var(--danger); }
+.state-block.unavailable { border-color: #dcd6c4; background: var(--paper); }
+.state-block.unavailable svg { color: #7a6a2e; }
+.state-block.empty { background: var(--wash); }
+
+.state-spinner {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  border-top-color: var(--blue);
+  animation: state-spin .9s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes state-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .state-spinner { animation: none; } }
+
+.skeleton-rows { display: grid; gap: 6px; margin-top: 8px; }
+.skeleton-rows i { display: block; height: 9px; border-radius: 4px; background: #e8eaef; }
+.skeleton-rows i:nth-child(2) { width: 82%; }
+.skeleton-rows i:nth-child(3) { width: 64%; }
+
+.refreshing-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.refreshing-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  border-top-color: var(--blue);
+  animation: state-spin .9s linear infinite;
+}
+
+.fact-list { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.fact-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.fact-row span { color: var(--muted); }
+.fact-row strong { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 22px;
+  background: #fff;
+  display: grid;
+  gap: 12px;
+}
+.panel > h2 { font-size: 21px; }
+.panel-narrow { max-width: 560px; }
+.panel-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.stack-20 { display: grid; gap: 20px; }
+.stack-12 { display: grid; gap: 12px; }
+.inline-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+.field { display: grid; gap: 7px; font-size: 13px; font-weight: 550; margin-bottom: 14px; }
+.field select, .field input[type="text"], .field input[type="number"], .field input[type="date"] {
+  min-height: 46px;
+  padding: 11px 12px;
+  border: 1px solid #cfd3dd;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 400;
+  width: 100%;
+}
+.field small { font-weight: 400; }
+
+.checkbox { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.55; margin: 12px 0; }
+.checkbox input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
+
+.price-hero { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.price-hero b { font-size: clamp(30px, 4vw, 44px); font-weight: 730; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.price-hero span { color: var(--muted); font-size: 14px; }
+
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th, .data-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.data-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.data-table td.num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.table-scroll { overflow-x: auto; }
+
+.status.warn { background: #fdf3e3; color: #7a5a1c; }
+.quote-facts { display: grid; gap: 10px; }
+
+.session-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.session-chip b { color: var(--ink); font-weight: 600; }
+
+.boundary-list { display: grid; gap: 10px; margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+.boundary-list code { font-size: 12px; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+
+.denied-page { max-width: 640px; margin: 60px auto; }
+
+.mode-marketing, .mode-consumer, .mode-operations { min-height: 100vh; }
+
+/* --- Мобильная адаптация: базовый каркас design-lab остаётся без изменений.
+   На узких экранах подпись рабочего пространства уезжает в конец разметки,
+   поэтому скрываем её и уплотняем строку честности о среде. --- */
+@media (max-width: 900px) {
+  .app-sidebar .workspace-context { display: none; }
+  .demo-bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 6px 16px;
+    font-size: 10px;
+    line-height: 1.45;
+  }
+  .demo-bar > div { gap: 12px; }
+  .session-chip { font-size: 10px; gap: 8px; }
+  .session-chip b {
+    max-width: 128px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .state-block { padding: 15px 16px; }
+  .price-hero b { font-size: 30px; }
+  .table-scroll { -webkit-overflow-scrolling: touch; }
+}
+
+@media (max-width: 600px) {
+  .workspace-main { padding-left: 16px; padding-right: 16px; }
+  .page-title { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .data-table th, .data-table td { padding: 8px 9px; }
+}
+
+.journey-fields {
+  border: 0;
+  padding: 0;
+  margin: 0 0 12px;
+  min-inline-size: 0;
+}
+
+.journey-record {
+  border-top: 1px solid currentColor;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+
+.journey-record code,
+.journey-token {
+  overflow-wrap: anywhere;
+}

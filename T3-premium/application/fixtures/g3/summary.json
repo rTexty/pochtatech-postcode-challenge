@@ -1,0 +1,77 @@
+{
+  "episodes": 156,
+  "paired_decisions": 540,
+  "totals": {
+    "household / matched": {
+      "actual_offer": 42,
+      "buyer_net_if_taken": 171377,
+      "feasible": 57,
+      "ledger_error": 0,
+      "n": 84,
+      "offer_error": 0,
+      "operator_net_if_taken": 113800
+    },
+    "household / menu": {
+      "actual_offer": 42,
+      "buyer_net_if_taken": 171377,
+      "feasible": 57,
+      "ledger_error": 0,
+      "n": 84,
+      "offer_error": 0,
+      "operator_net_if_taken": 113800
+    },
+    "household / ordinary": {
+      "actual_offer": 0,
+      "buyer_net_if_taken": 0,
+      "feasible": 57,
+      "ledger_error": 0,
+      "n": 84,
+      "offer_error": 0,
+      "operator_net_if_taken": 0
+    },
+    "seller / exception": {
+      "actual_offer": 0,
+      "buyer_net_if_taken": 0,
+      "feasible": 35,
+      "fixture_threshold_disagreement": 0,
+      "ledger_error": 0,
+      "n": 72,
+      "offer_error": 0,
+      "operator_net_if_taken": 0,
+      "threshold_error": 0
+    },
+    "seller / matched": {
+      "actual_offer": 29,
+      "buyer_net_if_taken": 548251501,
+      "feasible": 35,
+      "fixture_threshold_disagreement": 0,
+      "ledger_error": 0,
+      "n": 72,
+      "offer_error": 0,
+      "operator_net_if_taken": 535701511,
+      "threshold_error": 0
+    },
+    "seller / ordinary": {
+      "actual_offer": 0,
+      "buyer_net_if_taken": 0,
+      "feasible": 35,
+      "fixture_threshold_disagreement": 0,
+      "ledger_error": 0,
+      "n": 72,
+      "offer_error": 0,
+      "operator_net_if_taken": 0,
+      "threshold_error": 0
+    },
+    "seller / seller": {
+      "actual_offer": 29,
+      "buyer_net_if_taken": 548251501,
+      "feasible": 35,
+      "fixture_threshold_disagreement": 0,
+      "ledger_error": 0,
+      "n": 72,
+      "offer_error": 0,
+      "operator_net_if_taken": 535701511,
+      "threshold_error": 0
+    }
+  }
+}
