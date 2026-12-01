@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Смена · ОПС 114000</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./desk.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand">Смена</div>
+      <div class="subtitle">ОПС 114000 · <span id="datasetLabel">—</span></div>
+    </div>
+    <div class="shift-strip" aria-live="polite">
+      <span>Контрольный срок <strong id="cutoff">—</strong></span>
+      <span>Статус <strong id="batchStatus">—</strong></span>
+      <span>Принтер <strong id="printerStatus">—</strong></span>
+      <span>Удержания <strong id="holdCount">—</strong></span>
+    </div>
+    <div class="actor-box">
+      <span id="actorName">Не вошли</span>
+      <button id="logoutBtn" class="ghost" hidden>Выйти</button>
+    </div>
+  </header>
+
+  <div class="demo-banner">Учебная смена · назначения, время и физические события заданы для демонстрации · версия <code id="seedDigest">—</code></div>
+
+  <main>
+    <section id="loginPanel" class="card login-card" aria-labelledby="loginTitle">
+      <h1 id="loginTitle">Вход в рабочее место</h1>
+      <p>Учебные роли: оператор сканирует и размещает, супервизор проверяет доказательства и бумагу, курьер принимает смену.</p>
+      <form id="loginForm" class="form-grid">
+        <label>Логин <input name="username" autocomplete="username" required value="operator"></label>
+        <label>Пароль <input name="password" type="password" autocomplete="current-password" required value="operator-demo"></label>
+        <button type="submit">Войти</button>
+      </form>
+      <div class="quick-logins" aria-label="Быстрый вход">
+        <button data-login="operator">Оператор Демо</button>
+        <button data-login="supervisor">Супервизор Демо</button>
+        <button data-login="courier">Курьер Демо</button>
+      </div>
+    </section>
+
+    <div id="app" hidden>
+      <nav class="tabs" aria-label="Разделы">
+        <a href="#scan">Сканирование</a>
+        <a href="#shift">Пульт смены</a>
+        <a href="#bins">Ёмкости</a>
+        <a href="#docs">Документы</a>
+        <a href="#pickup">Приёмка / Журнал</a>
+      </nav>
+
+      <section id="scan" class="card scan-card" aria-labelledby="scanTitle">
+        <div class="section-head">
+          <div><h2 id="scanTitle">Сканирование отправления</h2><p>Сканируйте штрихкод или введите номер отправления.</p></div>
+          <button id="refreshBtn" class="ghost">Обновить</button>
+        </div>
+        <form id="scanForm" class="scan-form">
+          <label for="scanInput">Штрихкод или номер</label>
+          <div class="scan-row">
+            <input id="scanInput" name="identifier" autocomplete="off" inputmode="text" required autofocus>
+            <select id="scanMode" name="mode" aria-label="Способ ввода">
+              <option value="wedge">Сканер</option>
+              <option value="printed">Печатный идентификатор</option>
+              <option value="manual">Ручной ввод</option>
+            </select>
+            <button type="submit">Найти</button>
+          </div>
+        </form>
+        <div id="scanPaused" class="notice" hidden>Ожидается подтверждение физической укладки.</div>
+        <div id="scanResult" class="result-zone" aria-live="polite"></div>
+        <aside class="recent-rail"><h3>Последние действия</h3><ol id="recentList"></ol></aside>
+      </section>
+
+      <section class="card" aria-labelledby="intakeTitle">
+        <h2 id="intakeTitle">Ручная регистрация и проверка фактов</h2>
+        <div class="two-col">
+          <form id="intakeForm" class="form-grid compact">
+            <h3>Новое отправление</h3>
+            <label>Идентификатор <input name="identifier" required></label>
+            <label>Тип <select name="type"><option value="accepted">Принято</option><option value="redirected">Досылка</option><option value="returned">Возврат</option></select></label>
+            <label>Вид <input name="kind" value="Учебный вид 1"></label>
+            <label>Индекс назначения <input name="destinationIndex" inputmode="numeric" maxlength="6" value="100000"></label>
+            <label>Вес, г <input name="weightG" inputmode="numeric" value="100"></label>
+            <label>Основание <input name="basis" value="Документ оператора · учебный ввод" required></label>
+            <button type="submit">Зарегистрировать как предположение</button>
+          </form>
+          <form id="factForm" class="form-grid compact">
+            <h3>Исправление / проверка</h3>
+            <label>Операция с отправлением <input name="legId" required></label>
+            <label>Поле <select name="field"><option>destinationIndex</option><option>expiryAt</option><option>active</option><option>weightG</option><option>dimensionsMm</option><option>country</option><option>grade</option><option>class</option></select></label>
+            <label>Значение <input name="value" required></label>
+            <label>Основание <input name="basis" value="Служебный документ · учебная проверка" required></label>
+            <div class="button-row"><button type="submit" data-action="assert">Ввести утверждение</button><button type="submit" data-action="verify">Проверить как супервизор</button></div>
+          </form>
+        </div>
+      </section>
+
+      <section id="shift" class="card" aria-labelledby="shiftTitle">
+        <h2 id="shiftTitle">Пульт смены / Исключения</h2>
+        <div id="metrics" class="metrics"></div>
+        <div class="three-col" id="dashboardCols">
+          <div><h3>Должно быть</h3><div id="dueList" class="scroll-list"></div></div>
+          <div><h3>Исключения</h3><div id="holdList" class="scroll-list"></div><form id="registrationCheck" class="form-grid" hidden><h3>Первичный источник</h3><p id="registrationInfo"></p><button name="verify" type="submit">Подтвердить сверку источника</button></form></div>
+          <div><h3>Контроль / поток</h3><div id="controlPanel" class="stack"></div></div>
+        </div>
+      </section>
+
+      <section id="bins" class="card" aria-labelledby="binsTitle">
+        <h2 id="binsTitle">Ёмкости</h2>
+        <div class="two-col">
+          <div id="binList" class="scroll-list tall"></div>
+          <div class="stack">
+            <form id="saveBinForm" class="form-grid compact">
+              <h3 id="saveBinTitle">Создать ёмкость</h3>
+              <label>Токен <input name="token" required value="BIN-B10"></label>
+              <label>Направление ёмкости <input name="containerDir" value="У-4"></label>
+              <label>Направление накопительного <input name="waybillDir" value="Н-4"></label>
+              <label>Модель <select name="model"><option value="training-large">Большая · 12000 г</option><option value="training-medium">Средняя · 5000 г</option><option value="training-small">Малая · 1000 г</option><option value="training-shelf">Полка</option></select></label>
+              <label>Номер <input name="number" value="10"></label>
+              <label>Место <input name="location" value="стеллаж 5, полка 1"></label>
+              <button type="submit">Сохранить ёмкость</button>
+              <button id="cancelBinEdit" type="button" class="ghost" hidden>Отменить правку</button>
+            </form>
+            <form id="reopenBinForm" class="form-grid compact" hidden>
+              <h3 id="reopenBinTitle">Вскрытие ёмкости</h3>
+              <label>Причина вскрытия <input name="reason" required></label>
+              <button type="submit">Подтвердить вскрытие</button>
+              <button id="cancelBinReopen" type="button" class="ghost">Отмена</button>
+            </form>
+            <form id="inventoryForm" class="form-grid compact">
+              <h3>Пересчёт и закрытие</h3>
+              <label>Токен ёмкости <input name="binToken" required value="BIN-B04" aria-describedby="binTokenHint"></label><small id="binTokenHint">Отсканируйте ярлык ёмкости или введите токен вручную; затем приложите отправления и заполните пересчёт.</small>
+              <label>ID отправлений через запятую <input name="itemIds"></label>
+              <label>Брутто, г <input name="grossG" inputmode="numeric" required></label>
+              <label>Пломба <input name="seal" required value="SEAL-1"></label>
+              <label class="check"><input type="checkbox" name="fitObserved"> Загруженная ёмкость физически закрывается</label>
+              <button type="submit" data-action="observe">Записать пересчёт</button>
+              <button type="submit" data-action="close">Закрыть ёмкость по последнему пересчёту</button>
+            </form>
+            <form id="physicalForm" class="form-grid compact">
+              <h3>Инструкция перемещения / временной укладки / изъятия</h3>
+              <label>Операция с отправлением <input name="legId" required></label>
+              <label>Версия операции <input name="legRevision" inputmode="numeric" required></label>
+              <label>Активное размещение <input name="placementId"></label>
+              <label>Целевая ёмкость <input name="targetBinId"></label>
+              <div class="button-row"><button type="submit" data-purpose="stage">Временная укладка</button><button type="submit" data-purpose="move">Выдать перемещение</button><button type="submit" data-purpose="remove">Выдать изъятие</button></div>
+            </form>
+            <form id="confirmPhysicalForm" class="form-grid compact">
+              <h3>Подтверждение перемещения / изъятия</h3>
+              <label>Номер поручения <input name="decisionId" required></label>
+              <label>Номер размещения <input name="placementId" required></label>
+              <label>Токен источника/ёмкости <input name="fromToken" required aria-describedby="physicalTokenHint"></label><small id="physicalTokenHint">В режиме сканера считайте токен с физической ёмкости; в ручном режиме сверьте печатный токен и введите его без изменения регистра и нулей.</small>
+              <label>Токен назначения <input name="toToken"></label>
+              <div class="button-row"><button type="submit" data-action="move">Подтвердить перемещение</button><button type="submit" data-action="remove">Подтвердить изъятие</button></div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="docs" class="card" aria-labelledby="docsTitle">
+        <h2 id="docsTitle">Документы и печать</h2>
+        <div class="button-row">
+          <button id="makeFormBtn">Сформировать ф. 23а</button>
+          <button id="docsRefreshBtn" class="ghost">Обновить документы</button>
+        </div>
+        <div id="documentList" class="scroll-list"></div>
+        <div id="paperPanel" class="stack" hidden>
+          <h3 id="paperTitle">Осмотр и учёт бумаги</h3>
+          <label class="form-grid">Печатная попытка для осмотра <select id="paperAttempt"></select></label>
+          <p id="paperStatus" role="status"></p>
+          <div id="paperForms" class="two-col" hidden>
+            <form id="paperObsForm" class="form-grid compact" autocomplete="off">
+              <h3>Личный осмотр бумаги</h3>
+              <label>Найдено физических копий
+                <select name="copyCount" required>
+                  <option value="">Выберите количество</option><option value="zero">Ни одной</option>
+                  <option value="one">Одна</option><option value="many">Две или больше</option>
+                </select>
+              </label>
+              <div id="paperCopies" class="stack"></div>
+              <div id="paperCopyActions" class="button-row" hidden>
+                <button id="addPaperCopy" type="button" class="ghost">Добавить копию</button>
+                <button id="removePaperCopy" type="button" class="ghost">Убрать последнюю копию</button>
+              </div>
+              <p id="paperZeroHint" hidden>Для учёта отсутствия выхода нужны два полных осмотра от разных сотрудников. Каждый сотрудник записывает свой осмотр под собственным входом.</p>
+              <div id="paperFacts" class="form-grid"></div>
+              <label>Основание осмотра <input name="basis" required></label>
+              <button type="submit">Записать осмотр</button>
+            </form>
+            <form id="paperDispForm" class="form-grid compact" autocomplete="off">
+              <h3>Учёт бумаги супервизором</h3>
+              <div id="paperWitnesses" class="stack"></div>
+              <p>При нескольких копиях учтите каждую. Сначала погасите или изымите лишние, затем учтите действующий комплект.</p>
+              <label>Решение <select name="disposition" required><option value="">Выберите решение</option><option value="effective">Действующая</option><option value="voided">Погашена</option><option value="removed">Изъята</option><option value="no_output">Нет выхода</option><option value="escalated">Эскалация</option><option value="archive">Архив</option></select></label>
+              <label id="paperCopyChoice">Копия <select name="copyId"></select></label>
+              <label>Основание решения <input name="basis" required></label>
+              <button type="submit">Учесть бумагу</button>
+            </form>
+          </div>
+        </div>
+        <template id="paperCopyTemplate">
+          <fieldset class="form-grid">
+            <legend></legend>
+            <p>Считайте реквизиты с бумаги. Если номер документа, ревизия или отметка попытки не читаются, оставьте эти поля пустыми.</p>
+            <label>Номер документа на бумаге <input name="observedDocId"></label>
+            <label>Ревизия на бумаге <input name="observedRevision" type="number" min="1" step="1"></label>
+            <label>Отметка попытки на бумаге <input name="observedAttemptId"></label>
+            <label>Место <select name="location" required><option value="">Выберите место</option><option value="attached">На ёмкости</option><option value="pickup">На приёмке</option><option value="tray">В лотке</option><option value="damaged">Повреждена</option></select></label>
+            <label>Номера страниц через запятую <input name="pageNumbers" required></label>
+            <label>Токен ёмкости с ярлыком <input name="binToken" disabled></label>
+          </fieldset>
+        </template>
+        <h3>Поиск</h3>
+        <form id="searchForm" class="scan-row">
+          <label>Отправление, документ или токен <input name="q" placeholder="DEMO-01, ID документа, токен или направление"></label>
+          <label>Направление/индекс для ёмкости или документа <input name="destination"></label>
+          <label>Вид <select name="kind"><option value="">Все</option><option value="item">Отправления</option><option value="bin">Ёмкости</option><option value="label">Ярлыки</option><option value="form23a">Ф. 23а</option></select></label>
+          <label>С даты, включительно (UTC) <input type="date" name="from"></label>
+          <label>До даты, не включая её (UTC) <input type="date" name="to"></label>
+          <button type="submit">Найти</button>
+        </form>
+        <div id="searchResults" class="scroll-list"></div>
+      </section>
+
+      <section id="pickup" class="card" aria-labelledby="pickupTitle">
+        <h2 id="pickupTitle">Приёмка / Журнал</h2>
+        <div class="three-col pickup-grid">
+          <div><h3>Должно быть</h3><div id="pickupDue"></div></div>
+          <div><h3>Наблюдается</h3><div id="pickupObserved"></div></div>
+          <div><h3>На бумаге</h3><div id="pickupPaper"></div></div>
+        </div>
+        <div id="releaseReasons" class="notice danger"></div>
+        <div class="two-col">
+          <form id="handoffForm" class="form-grid compact">
+            <h3>Передача курьеру</h3>
+            <label>Режим <select name="mode"><option value="full">Полная</option><option value="partial">Частичная по манифесту</option></select></label>
+            <label>Регистрационное имя <input name="registeredName" value="Курьер Демо" required></label>
+            <label>Действующий манифест <input name="approvalId" readonly placeholder="Появится после подписи"></label>
+            <button id="handoffBtn" type="submit">Подтвердить приёмку</button>
+          </form>
+          <form id="retainedForm" class="form-grid compact" hidden autocomplete="off">
+            <h3>Наблюдение хранения вне ёмкости</h3>
+            <label>Удержанное отправление <select name="legId" required></select></label>
+            <label>Место, где вы видите отправление <input name="location" placeholder="Шкаф, сейф или ячейка" required></label>
+            <label>Основание личного осмотра <input name="basis" required></label>
+            <button type="submit">Записать место хранения</button>
+          </form>
+          <form id="partialForm" class="form-grid compact">
+            <h3>Манифест частичной приёмки</h3>
+            <p id="partialStatus" role="status"></p><div id="manifestRows"></div>
+            <label>Основание передачи <input name="basis" placeholder="Ссылка на распоряжение или запись смены" required></label>
+            <label>Действует до <input name="expiresAt" value="2026-11-27T17:30:00.000Z"></label>
+            <button id="enablePartialBtn" type="button" class="ghost">Зарегистрировать политику выдачи</button><button id="approvePartialBtn" type="submit">Подписать манифест исключений</button>
+          </form>
+        </div>
+        <div class="button-row"><button id="auditBtn" class="ghost">Скачать аудит</button><button id="passportBtn" class="ghost" hidden>Открыть паспорт</button></div>
+        <pre id="journalBox" class="journal"></pre>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
